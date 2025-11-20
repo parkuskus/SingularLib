@@ -7,8 +7,8 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000/"
-    ], 
+        "http://localhost:3000"
+    ],
     allow_credentials=True,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
@@ -16,6 +16,6 @@ app.add_middleware(
 
 @app.get("/books")
 def getBooks():
-    with open("../data/mapper.json", "r") as f:
+    with open("data/mapper.json", "r") as f:
         data = json.load(f)
     return data
