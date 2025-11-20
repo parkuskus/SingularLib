@@ -37,7 +37,7 @@ export default function Home() {
       {/* main */}
       <div className="max-w-7xl mx-auto px-6 py-12">
         { /* search bar */ }
-        <div className="relative max-w-2xl mx-auto">
+        <div className="max-w-2xl mx-auto mb-12">
           <div className="relative flex items-center">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -52,7 +52,7 @@ export default function Home() {
             </svg>
 
             <input 
-              className="w-full pl-12 pr-14 py-3 bg-white border-2 border-blue-950 rounded-full focus:outline-none focus:border-blue-850 focus:ring-2 focus:ring-blue-750 text-gray-700 placeholder-gray-400" 
+              className="w-full pl-12 pr-14 py-3 bg-white border-2 border-blue-950 rounded-full focus:outline-none focus:border-blue-800 focus:ring-2 focus:ring-blue-850 text-gray-700 placeholder-gray-400" 
               placeholder="Search by title, author, category, or image..." 
             />
 
