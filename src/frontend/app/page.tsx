@@ -1,7 +1,27 @@
+"use client";
+import { useState } from "react";
+import { BookThumbnail, getBooks } from './components/books'
 import Image from "next/image";
-// import { useState } from "react";
 
 export default function Home() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isImageUploadOpen, setIsImageUploadOpen] = useState(false);
+  const books = getBooks();
+
+  const booksPerPage = 12;
+  const totalPages = Math.ceil(books.length / booksPerPage);
+  
+  { /* ngetes, nnti apus krn builtin */ }
+  const filteredBooks = books.filter(book => 
+    book.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const displayedBooks = filteredBooks.slice(
+    (currentPage - 1) * booksPerPage,
+    currentPage * booksPerPage
+  );
+
   return (
     <div className="min-h-screen bg-[#faf9f7]">
       {/* header */}
@@ -32,8 +52,8 @@ export default function Home() {
             </svg>
 
             <input 
-              className="w-full pl-12 pr-14 py-3 bg-white border-2 border-blue-950 rounded-full focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-200 text-gray-700 placeholder-gray-400" 
-              placeholder="Search by title, author, or category..." 
+              className="w-full pl-12 pr-14 py-3 bg-white border-2 border-blue-950 rounded-full focus:outline-none focus:border-blue-850 focus:ring-2 focus:ring-blue-750 text-gray-700 placeholder-gray-400" 
+              placeholder="Search by title, author, category, or image..." 
             />
 
             <button className="absolute right-3 p-2 hover:bg-gray-100 rounded-lg transition-colors">
@@ -54,6 +74,12 @@ export default function Home() {
         </div>
         
         { /* buku + halaman soon */ }
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          {displayedBooks.map((book) => (
+            <BookThumbnail key={book.id} book={book} />
+          ))}
+        </div>
+      
       </div>
 
       {/* image uploadings */}
