@@ -1,2 +1,79 @@
-data/*
-!data/.gitkeep
+# ============================
+# Python
+# ============================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+wheels/
+pip-wheel-metadata/
+
+# Virtual environment
+.env
+.venv/
+env/
+venv/
+
+# Jupyter cache
+.ipynb_checkpoints/
+
+# ============================
+# FastAPI / Backend
+# ============================
+# Uvicorn logs
+*.log
+
+# Cache LSA, U_k, V_k, Sigma, vocab, dll.
+app_cache/
+*.npy
+
+# ============================
+# Node / React
+# ============================
+node_modules/
+npm-debug.log
+yarn-error.log
+.pnp/
+.pnp.js
+.pnpm-debug.log
+
+# React build
+build/
+dist/
+.cache/
+
+# ============================
+# Operating system junk
+# ============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================
+# IDE / Editor junk
+# ============================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ============================
+# Data besar (jangan dimasukkan)
+# ============================
+data/
+*.csv
+*.json
+*.txt
+
+# Tapi jika kamu ingin memasukkan mapper.json, hapus baris di atas
+
+# ============================
+# Environment files
+# ============================
+*.env
+*.env.local
