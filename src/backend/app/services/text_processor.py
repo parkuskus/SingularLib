@@ -189,14 +189,16 @@ def compute_svd_from_tfidf(T, k = K_DIM):
 # Cosine Similarity
 def cosine_similarity(vec_a, vec_b):
     """
-    Menghitung cosine similarity antara dua vektor.
+    Menghitung cosine similarity antara dua vektor atau dua matriks (numpy vektorisasi).
     """
-    num = np.dot(vec_a, vec_b)
-    denom = np.linalg.norm(vec_a) * np.linalg.norm(vec_b)
-    if denom == 0 :
-        return 0.0
-    
-    return num / denom
+    vec_a = np.atleast_2d(vec_a)
+    vec_b = np.atleast_2d(vec_b)
+    num = np.dot(vec_a, vec_b.T)
+    denom = np.linalg.norm(vec_a, axis=1, keepdims=True) * np.linalg.norm(vec_b, axis=1, keepdims=True).T
+    sim = np.divide(num, denom, out=np.zeros_like(num), where=denom!=0)
+    if sim.shape == (1, 1):
+        return sim[0, 0]
+    return sim
 
 
 
@@ -240,9 +242,11 @@ class TextProcessor:
             assert self.vocab is not None
             return
 
-        print("Tokenizing documents...")
-        docs = self.data_loader.documents
-        self.tokenized_docs = [tokenize(d) for d in docs]
+        print("Tokenizing documents (parallel)...")
+        import concurrent.futures
+        docs = [d for d in self.data_loader.documents if d.strip()]
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            self.tokenized_docs = list(executor.map(tokenize, docs))
 
         print("Building vocabulary...")
         # Batasi vocabulary agar matriks tidak terlalu besar
@@ -331,20 +335,14 @@ class TextProcessor:
         if self.docs_lsa is None:
             return []
         q_lsa = self.query_to_lsa(query)
-        scores = []
-
-        for i, doc_vec in enumerate(self.docs_lsa):
-            sim = cosine_similarity(q_lsa, doc_vec)
-            scores.append((sim, i))
-
-        scores.sort(reverse=True, key=lambda x: x[0])
-
+        # vektorisasi: hitung similarity seluruh dokumen sekaligus
+        sims = cosine_similarity(q_lsa, self.docs_lsa)
+        sims = sims.flatten()
+        top_idx = np.argsort(sims)[::-1][:top_k]
         results = []
-        for sim, idx in scores[:top_k]:
-            book_id = self.data_loader.book_ids[idx]
+        for idx in top_idx:
             results.append({
-                "book_id": book_id,
-                "similarity": float(sim)
+                "book_id": self.data_loader.book_ids[idx],
+                "similarity": float(sims[idx])
             })
-
         return results
