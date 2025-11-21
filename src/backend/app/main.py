@@ -1,21 +1,17 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-import json
+from app.api import books, search_text, search_image
+from app.services.data_loader import init_data_loader, data_loader
 
 app = FastAPI()
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000/"
-    ], 
-    allow_credentials=True,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
-)
+# Load dataset sekali ketika server start
+init_data_loader()
 
-@app.get("/books")
-def getBooks():
-    with open("../data/mapper.json", "r") as f:
-        data = json.load(f)
-    return data
+# Register endpoint
+app.include_router(books.router, prefix="/books", tags=["Books"])
+app.include_router(search_text.router, prefix="/search/text", tags=["Text Search"])
+app.include_router(search_image.router, prefix="/search/image", tags=["Image Search"])
+
+@app.get("/")
+def home():
+    return {"message": "Backend OK!"}
