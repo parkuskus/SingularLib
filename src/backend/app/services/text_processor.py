@@ -3,7 +3,7 @@ import json
 import os
 import math 
 import re 
-from app.services.qr_utils import qr_eigen
+from app.services.qr_utils import lanczos_eigen
 from app.services.data_loader import DataLoader
 
 # CONFIG 
@@ -171,7 +171,7 @@ def compute_svd_from_tfidf(T, k = K_DIM):
     C = T.T @ T  # covariance matrix (V x V)
 
     print("Computing eigenvalues and eigenvectors via Lanczos algorithm...")
-    eigenvalues, eigenvectors = qr_eigen(C, k=k, max_iter=600, tol=1e-6)
+    eigenvalues, eigenvectors = lanczos_eigen(C, k=k, max_iter=600, tol=1e-6)
 
     # singular values
     sigma = np.sqrt(np.maximum(eigenvalues, 0))  # (k,)
@@ -286,17 +286,18 @@ class TextProcessor:
         try:
             vocab_path = os.path.join(CACHE_DIR, "vocab.npy")
             if not os.path.exists(vocab_path):
+                print("[CACHE] vocab.npy not found")
                 return False
-    
-            self.vocab = np.load(vocab_path,    allow_pickle=True).tolist()
-            self.word_to_index = {w: i for i, w in enumerate    (self.vocab)}
-    
-            self.idf = np.load(os.path.join(CACHE_DIR, "idf.    npy"))
-            self.U_k = np.load(os.path.join(CACHE_DIR, "U_k.    npy"))
-            self.Sigma_k = np.load(os.path.join(CACHE_DIR,  "Sigma_k.npy"))
-            self.V_k = np.load(os.path.join(CACHE_DIR, "V_k.    npy"))
-            self.docs_lsa = np.load(os.path.join(CACHE_DIR,     "docs_lsa.npy"))
-    
+
+            self.vocab = np.load(vocab_path, allow_pickle=True).tolist()
+            self.word_to_index = {w: i for i, w in enumerate(self.vocab)}
+
+            self.idf = np.load(os.path.join(CACHE_DIR, "idf.npy"))
+            self.U_k = np.load(os.path.join(CACHE_DIR, "U_k.npy"))
+            self.Sigma_k = np.load(os.path.join(CACHE_DIR, "Sigma_k.npy"))
+            self.V_k = np.load(os.path.join(CACHE_DIR, "V_k.npy"))
+            self.docs_lsa = np.load(os.path.join(CACHE_DIR, "docs_lsa.npy"))
+
             # Pylance fix: pastikan bukan None
             assert self.vocab is not None
             assert self.idf is not None
@@ -304,9 +305,10 @@ class TextProcessor:
             assert self.Sigma_k is not None
             assert self.V_k is not None
             assert self.docs_lsa is not None
-    
+
             return True
-        except:
+        except Exception as e:
+            print(f"[CACHE] Error loading cache: {e}")
             return False
 
 
