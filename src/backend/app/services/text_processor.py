@@ -3,6 +3,15 @@ import json
 import os
 import math 
 import re 
+from app.services.qr_utils import modified_gram_schmidt, qr_eigen
+from app.services.data_loader import DataLoader
+
+# CONFIG 
+K_DIM = 150  # jumlah dimensi LSA
+CACHE_DIR = "app_cache"
+
+if not os.path.exists(CACHE_DIR):
+    os.makedirs(CACHE_DIR)
 
 # Stopword List
 
@@ -149,3 +158,187 @@ def build_tfidf_matrix(tokenized_documents, word_to_index, idf):
         tfidf[i] = tf * idf 
 
     return tfidf
+
+def compute_svd_from_tfidf(T, k = K_DIM):
+    """
+    Menghitung SVD dari matriks TF-IDF T menggunakan QR Iteration.
+    Mengembalikan U_k, S_k, V_k^T
+    """
+    print("Computing covariance matrix...")
+    C = T.T @ T  # covariance matrix
+
+    print("Computing eigenvalues and eigenvectors via QR iteration...")
+    eigenvalues, eigenvectors = qr_eigen(C, max_iter = 600, tol = 1e-6)
+
+    # singular values
+    sigma = np.sqrt(np.maximum(eigenvalues, 0))
+    
+    # take top-k
+    U_k = eigenvectors[:, :k]   # (N x k)
+    Sigma_k = sigma[:k]        # (k,)
+    v_k  = (T.T @ U_k) / Sigma_k  # (V x k)
+
+    # LSA documents in reduced space
+    print("Projecting documents to LSA space...")
+    docs_lsa = U_k * Sigma_k[np.newaxis, :]  # (N x k)
+    return U_k, Sigma_k, v_k, docs_lsa
+
+# Cosine Similarity
+def cosine_similarity(vec_a, vec_b):
+    """
+    Menghitung cosine similarity antara dua vektor.
+    """
+    num = np.dot(vec_a, vec_b)
+    denom = np.linalg.norm(vec_a) * np.linalg.norm(vec_b)
+    if denom == 0 :
+        return 0.0
+    
+    return num / denom
+
+
+
+# ===========================================================
+# MAIN CLASS: TEXT PROCESSOR
+# ===========================================================
+
+class TextProcessor:
+
+    def __init__(self, data_loader: DataLoader, k=150):
+        self.data_loader = data_loader
+        self.k = k
+
+        self.vocab = None
+        self.word_to_index = None
+        self.idf = None
+
+        self.U_k = None
+        self.Sigma_k = None
+        self.V_k = None
+        self.docs_lsa = None
+
+        self.tokenized_docs = []
+
+    # -----------------------------------
+    # MAIN INITIALIZATION
+    # -----------------------------------
+
+    def init_text_processor(self):
+        print("Initializing Text Processor...")
+
+        # Try loading cache
+        if self.load_cache():
+            print("Loaded text processor from cache.")
+            # beri tahu Pylance bahwa variabel tidak None
+            assert self.U_k is not None
+            assert self.Sigma_k is not None
+            assert self.V_k is not None
+            assert self.docs_lsa is not None
+            assert self.idf is not None
+            assert self.vocab is not None
+            return
+
+        print("Tokenizing documents...")
+        docs = self.data_loader.documents
+        self.tokenized_docs = [tokenize(d) for d in docs]
+
+        print("Building vocabulary...")
+        self.vocab, self.word_to_index = build_vocabulary(self.tokenized_docs)
+
+        print("Computing IDF...")
+        self.idf = compute_idf(self.tokenized_docs, self.word_to_index)
+
+        print("Building TF-IDF matrix...")
+        T = build_tfidf_matrix(self.tokenized_docs, self.word_to_index, self.idf)
+
+        print("Running SVD via QR...")
+        self.U_k, self.Sigma_k, self.V_k, self.docs_lsa = compute_svd_from_tfidf(T, self.k)
+
+        print("Saving cache...")
+        self.save_cache()
+
+        print("Text Processor initialized.")
+    
+    
+
+    # -----------------------------------
+    # CACHE SYSTEM
+    # -----------------------------------
+
+    def save_cache(self):
+        if self.vocab is not None:
+            np.save(os.path.join(CACHE_DIR, "vocab.npy"), np.array(self.vocab, dtype=object))
+        if self.idf is not None:
+            np.save(os.path.join(CACHE_DIR, "idf.npy"), self.idf)
+        if self.U_k is not None:
+            np.save(os.path.join(CACHE_DIR, "U_k.npy"), self.U_k)
+        if self.Sigma_k is not None:
+            np.save(os.path.join(CACHE_DIR, "Sigma_k.npy"), self.Sigma_k)
+        if self.V_k is not None:
+            np.save(os.path.join(CACHE_DIR, "V_k.npy"), self.V_k)
+        if self.docs_lsa is not None:
+            np.save(os.path.join(CACHE_DIR, "docs_lsa.npy"), self.docs_lsa)
+
+    def load_cache(self):
+        try:
+            vocab_path = os.path.join(CACHE_DIR, "vocab.npy")
+            if not os.path.exists(vocab_path):
+                return False
+    
+            self.vocab = np.load(vocab_path,    allow_pickle=True).tolist()
+            self.word_to_index = {w: i for i, w in enumerate    (self.vocab)}
+    
+            self.idf = np.load(os.path.join(CACHE_DIR, "idf.    npy"))
+            self.U_k = np.load(os.path.join(CACHE_DIR, "U_k.    npy"))
+            self.Sigma_k = np.load(os.path.join(CACHE_DIR,  "Sigma_k.npy"))
+            self.V_k = np.load(os.path.join(CACHE_DIR, "V_k.    npy"))
+            self.docs_lsa = np.load(os.path.join(CACHE_DIR,     "docs_lsa.npy"))
+    
+            # Pylance fix: pastikan bukan None
+            assert self.vocab is not None
+            assert self.idf is not None
+            assert self.U_k is not None
+            assert self.Sigma_k is not None
+            assert self.V_k is not None
+            assert self.docs_lsa is not None
+    
+            return True
+        except:
+            return False
+
+
+    # -----------------------------------
+    # QUERY SEARCH
+    # -----------------------------------
+
+    def query_to_lsa(self, query: str):
+        assert self.word_to_index is not None
+        assert self.idf is not None
+        assert self.V_k is not None
+        assert self.Sigma_k is not None
+        tokens = tokenize(query)
+        q_tf = compute_tf(tokens, self.word_to_index)
+        q_tfidf = q_tf * self.idf
+        q_lsa = (q_tfidf @ self.V_k) / self.Sigma_k
+        return q_lsa
+
+    def search(self, query: str, top_k=10):
+        if self.docs_lsa is None:
+            return []
+        q_lsa = self.query_to_lsa(query)
+        scores = []
+
+        for i, doc_vec in enumerate(self.docs_lsa):
+            sim = cosine_similarity(q_lsa, doc_vec)
+            scores.append((sim, i))
+
+        scores.sort(reverse=True, key=lambda x: x[0])
+
+        results = []
+        for sim, idx in scores[:top_k]:
+            book_id = self.data_loader.book_ids[idx]
+            results.append({
+                "book_id": book_id,
+                "similarity": float(sim)
+            })
+
+        return results

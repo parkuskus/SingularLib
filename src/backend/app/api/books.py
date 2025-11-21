@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.services.data_loader import data_loader
+from app.services.data_loader import DataLoader, get_data_loader
 
 router = APIRouter()
 
@@ -11,6 +11,7 @@ def get_all_books():
     - title
     - cover path
     """
+    data_loader = get_data_loader()
     return {
         "total": len(data_loader.books),
         "books": data_loader.get_all_books()
@@ -21,6 +22,7 @@ def get_book_detail(book_id: str):
     """
     Mengambil detail satu buku berdasarkan ID.
     """
+    data_loader = get_data_loader()
     book = data_loader.get_book(book_id)
 
     if not book:
