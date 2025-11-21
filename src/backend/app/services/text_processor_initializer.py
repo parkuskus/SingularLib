@@ -1,3 +1,9 @@
+# Getter untuk text_processor agar akses selalu konsisten
+def get_text_processor():
+    global text_processor
+    if text_processor is None:
+        raise RuntimeError("Text processor not initialized!")
+    return text_processor
 from app.services.data_loader import init_data_loader, get_data_loader
 from app.services.text_processor import TextProcessor
 

@@ -25,38 +25,45 @@ def modified_gram_schmidt(A):
             Q[:, j] = v / R[j, j]
     return Q, R
 
-def qr_eigen(A, max_iter=1000, tol=1e-8, verbose=False):
+
+def lanczos_eigen(A, k=10, max_iter=1000, tol=1e-8, verbose=False):
     """
-    QR iteration to compute eigenvalues and eigenvectors for a real square matrix A.
-    Assumes A is symmetric (for stability & speed), but will work in general.
-    Returns: (eigenvalues (n,), eigenvectors (n,n))
-    We use modified Gram-Schmidt for QR at each step and accumulate Q.
+    Lanczos algorithm to approximate k largest eigenvalues and eigenvectors of symmetric matrix A.
+    Returns: (eigenvalues (k,), eigenvectors (n, k))
     """
-    assert A.shape[0] == A.shape[1], "A must be square"
+    import numpy as np
     n = A.shape[0]
-    Ak = A.astype(float).copy()
-    Q_total = np.eye(n, dtype=float)
+    Q = np.zeros((n, k), dtype=float)
+    alpha = np.zeros(k)
+    beta = np.zeros(k)
+    q = np.random.randn(n)
+    q = q / np.linalg.norm(q)
+    Q[:, 0] = q
+    for j in range(k):
+        z = A @ Q[:, j]
+        if j > 0:
+            z = z - beta[j-1] * Q[:, j-1]
+        alpha[j] = np.dot(Q[:, j], z)
+        z = z - alpha[j] * Q[:, j]
+        if j+1 < k:
+            beta[j] = np.linalg.norm(z)
+            if beta[j] < tol:
+                # Converged
+                Q = Q[:, :j+1]
+                alpha = alpha[:j+1]
+                beta = beta[:j+1]
+                break
+            Q[:, j+1] = z / beta[j]
+    # Tridiagonal matrix T
+    T = np.diag(alpha) + np.diag(beta[:-1], 1) + np.diag(beta[:-1], -1)
+    eigvals, eigvecs_T = np.linalg.eigh(T)
+    # Ambil k terbesar
+    idx = np.argsort(eigvals)[::-1][:k]
+    eigvals = eigvals[idx]
+    eigvecs_T = eigvecs_T[:, idx]
+    # Transform ke ruang asli
+    eigvecs = Q @ eigvecs_T
+    return eigvals, eigvecs
 
-    for k in range(max_iter):
-        # Decompose Ak = Q R
-        Qk, Rk = modified_gram_schmidt(Ak)
-        # Form next Ak
-        Ak1 = Rk @ Qk
-        Q_total = Q_total @ Qk  # accumulate eigenvector transforms
-
-        # convergence: check off-diagonal norm
-        off_diag = Ak1 - np.diag(np.diag(Ak1))
-        err = np.linalg.norm(off_diag, ord='fro')
-        if verbose and (k % 10 == 0 or err < tol):
-            print(f"[qr_eigen] iter={k}, off-diag-frob={err:.3e}")
-        Ak = Ak1
-        if err < tol:
-            break
-
-    eigenvalues = np.diag(Ak).copy()
-    eigenvectors = Q_total.copy()
-    # Sort descending by absolute eigenvalue (for symmetric positive-def matrices)
-    idx = np.argsort(eigenvalues)[::-1]
-    eigenvalues = eigenvalues[idx]
-    eigenvectors = eigenvectors[:, idx]
-    return eigenvalues, eigenvectors
+# Untuk kompatibilitas, alias qr_eigen ke lanczos_eigen
+qr_eigen = lanczos_eigen

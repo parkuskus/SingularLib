@@ -6,24 +6,14 @@ from app.api import books, search_text, search_image
 
 # Global Services
 from app.services.data_loader import init_data_loader,get_data_loader
-from app.services.text_processor import TextProcessor
+from app.services.text_processor_initializer import init_text_processor
 
 app = FastAPI(
     title="Digital Library Backend",
     version="1.0"
 )
 
-# Global instance untuk TextProcessor
-text_processor_instance = None
-
-def init_text_processor(data_loader):
-    global text_processor_instance
-    if text_processor_instance is not None:
-        return text_processor_instance
-    tp = TextProcessor(data_loader)
-    tp.init_text_processor()
-    text_processor_instance = tp
-    return tp
+## Tidak perlu instance lokal, gunakan text_processor_initializer
 
 # ========================================
 # CORS (biar bisa diakses FE Next.js)
@@ -39,14 +29,13 @@ app.add_middleware(
 # ========================================
 # LOAD DATASET SEKALI KETIKA SERVER START
 # ========================================
+
 @app.on_event("startup")
 def startup_event():
     print("🔵 Initializing DataLoader...")
-    dl = init_data_loader()
-    
+    init_data_loader()
     print("🟢 Initializing TextProcessor...")
-    init_text_processor(dl)
-
+    init_text_processor()
     print("✅ Backend is ready!")
 
 

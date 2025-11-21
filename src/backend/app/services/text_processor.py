@@ -3,7 +3,7 @@ import json
 import os
 import math 
 import re 
-from app.services.qr_utils import modified_gram_schmidt, qr_eigen
+from app.services.qr_utils import qr_eigen
 from app.services.data_loader import DataLoader
 
 # CONFIG 
@@ -90,19 +90,22 @@ def tokenize(text: str):
     return tokens
 
 # Vocabulary Builder
-def build_vocabulary(tokenized_documents):
+def build_vocabulary(tokenized_documents, min_df=5, max_features=10000):
     """
-    Membuat daftar kata unik dari seluruh dokumen.
+    Membuat daftar kata unik dari seluruh dokumen dengan filter frekuensi dokumen dan jumlah maksimal kata.
     tokenized_documents: list[list[str]]
     return : vocab (list), word_to_index (dict)
     """
-    vocab_set = set()
+    from collections import Counter
+    # Hitung document frequency
+    df_counter = Counter()
     for tokens in tokenized_documents:
-        for t in tokens :
-            vocab_set.add(t)
-    
-    vocab = sorted(list(vocab_set))
-    word_to_index = {w : i for i, w in enumerate(vocab)}
+        df_counter.update(set(tokens))
+    # Filter kata yang muncul di >= min_df dokumen
+    vocab = [w for w, df in df_counter.items() if df >= min_df]
+    # Ambil max_features kata paling sering
+    vocab = sorted(vocab, key=lambda w: -df_counter[w])[:max_features]
+    word_to_index = {w: i for i, w in enumerate(vocab)}
     return vocab, word_to_index
 
 def compute_tf(tokens, word_to_index) :
@@ -165,23 +168,23 @@ def compute_svd_from_tfidf(T, k = K_DIM):
     Mengembalikan U_k, S_k, V_k^T
     """
     print("Computing covariance matrix...")
-    C = T.T @ T  # covariance matrix
+    C = T.T @ T  # covariance matrix (V x V)
 
-    print("Computing eigenvalues and eigenvectors via QR iteration...")
-    eigenvalues, eigenvectors = qr_eigen(C, max_iter = 600, tol = 1e-6)
+    print("Computing eigenvalues and eigenvectors via Lanczos algorithm...")
+    eigenvalues, eigenvectors = qr_eigen(C, k=k, max_iter=600, tol=1e-6)
 
     # singular values
-    sigma = np.sqrt(np.maximum(eigenvalues, 0))
-    
-    # take top-k
-    U_k = eigenvectors[:, :k]   # (N x k)
-    Sigma_k = sigma[:k]        # (k,)
-    v_k  = (T.T @ U_k) / Sigma_k  # (V x k)
+    sigma = np.sqrt(np.maximum(eigenvalues, 0))  # (k,)
+
+    # U_k: (V x k), Sigma_k: (k,)
+    U_k = eigenvectors  # (V x k)
+    Sigma_k = sigma
+    # V_k tidak perlu dihitung ulang, gunakan U_k sebagai basis LSA
 
     # LSA documents in reduced space
     print("Projecting documents to LSA space...")
-    docs_lsa = U_k * Sigma_k[np.newaxis, :]  # (N x k)
-    return U_k, Sigma_k, v_k, docs_lsa
+    docs_lsa = T @ U_k  # (N x k)
+    return U_k, Sigma_k, U_k, docs_lsa
 
 # Cosine Similarity
 def cosine_similarity(vec_a, vec_b):
@@ -242,7 +245,8 @@ class TextProcessor:
         self.tokenized_docs = [tokenize(d) for d in docs]
 
         print("Building vocabulary...")
-        self.vocab, self.word_to_index = build_vocabulary(self.tokenized_docs)
+        # Batasi vocabulary agar matriks tidak terlalu besar
+        self.vocab, self.word_to_index = build_vocabulary(self.tokenized_docs, min_df=5, max_features=10000)
 
         print("Computing IDF...")
         self.idf = compute_idf(self.tokenized_docs, self.word_to_index)

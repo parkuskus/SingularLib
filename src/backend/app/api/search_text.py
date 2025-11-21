@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Query
-from app.services.text_processor_initializer import text_processor
+from app.services.text_processor_initializer import get_text_processor
 from app.services.data_loader import get_data_loader
 
 router = APIRouter()
@@ -12,8 +12,11 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
         /search/text/?query=magic
     """
 
-    # Pastikan text_processor sudah siap
-    if text_processor is None:
+
+    # Ambil instance text_processor secara konsisten
+    try:
+        text_processor = get_text_processor()
+    except Exception:
         raise HTTPException(status_code=500, detail="Text processor not initialized.")
 
     # Ambil instance data_loader
