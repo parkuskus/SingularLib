@@ -3,7 +3,7 @@ import json
 import os
 import math 
 import re 
-from app.services.qr_utils import lanczos_eigen
+from app.services.eigen_utils import lanczos_eigen
 from app.services.data_loader import DataLoader
 
 # CONFIG 
