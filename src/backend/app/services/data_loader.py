@@ -16,15 +16,19 @@ class DataLoader:
     # LOAD MAPPER.JSON
     # ------------------------------------------------------------
     def load_mapper(self):
-        """Load mapper.json dan simpan metadata buku."""
+        """Load mapper.json dan simpan metadata buku. Bisa handle field 'root' atau langsung dict id->buku."""
         with open(self.mapper_path, "r", encoding="utf-8") as f:
             raw = json.load(f)
 
-        root = raw.get("root", {})
-        if not isinstance(root, dict):
-            raise ValueError("mapper.json: field 'root' harus dictionary")
+        # Jika ada field 'root', gunakan itu. Jika tidak, asumsikan langsung dict id->buku
+        if isinstance(raw, dict) and "root" in raw and isinstance(raw["root"], dict):
+            books_dict = raw["root"]
+        elif isinstance(raw, dict):
+            books_dict = raw
+        else:
+            raise ValueError("mapper.json: format tidak dikenali")
 
-        for book_id, info in root.items():
+        for book_id, info in books_dict.items():
             # pastikan id selalu string
             book_id = str(book_id)
 
