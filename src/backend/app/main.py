@@ -1,21 +1,55 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import json
 
-app = FastAPI()
+# Routers
+from app.api import books, search_text, search_image
 
+# Global Services
+from app.services.data_loader import init_data_loader,get_data_loader
+from app.services.text_processor_initializer import init_text_processor
+
+app = FastAPI(
+    title="Digital Library Backend",
+    version="1.0"
+)
+
+## Tidak perlu instance lokal, gunakan text_processor_initializer
+
+# ========================================
+# CORS (biar bisa diakses FE Next.js)
+# ========================================
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000/"
-    ], 
+    allow_origins=["http://localhost:3000"],
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
-@app.get("/books")
-def getBooks():
-    with open("../data/mapper.json", "r") as f:
-        data = json.load(f)
-    return data
+# ========================================
+# LOAD DATASET SEKALI KETIKA SERVER START
+# ========================================
+
+@app.on_event("startup")
+def startup_event():
+    print("🔵 Initializing DataLoader...")
+    init_data_loader()
+    print("🟢 Initializing TextProcessor...")
+    init_text_processor()
+    print("✅ Backend is ready!")
+
+
+# ========================================
+# ROUTERS
+# ========================================
+app.include_router(books.router, prefix="/books", tags=["Books"])
+app.include_router(search_text.router, prefix="/search", tags=["Text Search"])
+app.include_router(search_image.router, prefix="/search", tags=["Image Search"])
+
+
+# ========================================
+# ROOT ENDPOINT
+# ========================================
+@app.get("/")
+def home():
+    return {"message": "Backend OK!"}
