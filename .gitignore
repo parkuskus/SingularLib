@@ -65,17 +65,10 @@ desktop.ini
 # ============================
 # Data besar (jangan dimasukkan)
 # ============================
-data/
+src/backend/data/
 *.csv
 *.json
 *.txt
-
-src/backend/app/data/
-*.csv
-*.json
-*.txt
-
-# Tapi jika kamu ingin memasukkan mapper.json, hapus baris di atas
 
 # ============================
 # Environment files
