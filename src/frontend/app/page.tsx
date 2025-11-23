@@ -1,26 +1,27 @@
 "use client";
 import { useState } from "react";
-import { BookThumbnail, getBooks } from './components/books'
+import { BookThumbnail, useBooks } from './components/books'
 import Image from "next/image";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [isImageUploadOpen, setIsImageUploadOpen] = useState(false);
-  const books = getBooks();
+  const books = useBooks();
 
   const booksPerPage = 12;
-  const totalPages = Math.ceil(books.length / booksPerPage);
+  const totalPages = Math.ceil((books?.length || 0) / booksPerPage);
   
   { /* ngetes, nnti apus krn builtin */ }
-  const filteredBooks = books.filter(book => 
-    book.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // const filteredBooks = (books || []).filter(book => 
+  //   book.title.toLowerCase().includes(searchQuery.toLowerCase())
+  // );
 
-  const displayedBooks = filteredBooks.slice(
-    (currentPage - 1) * booksPerPage,
-    currentPage * booksPerPage
-  );
+ { /* ini buat display yg diizinin aj nnti */}
+  // const displayedBooks = filteredBooks.slice(
+  //   (currentPage - 1) * booksPerPage,
+  //   currentPage * booksPerPage
+  // );
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
@@ -75,7 +76,7 @@ export default function Home() {
         
         { /* buku + halaman soon */ }
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {displayedBooks.map((book) => (
+          {books.map((book) => (
             <BookThumbnail key={book.id} book={book} />
           ))}
         </div>
