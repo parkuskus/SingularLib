@@ -1,50 +1,45 @@
 import { useState, useEffect } from 'react';
 import { ImageF } from './imagefallback'
 
-interface RawBook {
-    title  : string;
-    cover  : string;
-    txt    : string;
-}
-
-type RawBookData = Record<string, RawBook>;
-
 interface Book {
-    id     : number;
+    id     : string;
     title  : string;
     cover  : string;
-    txt    : string;
 }
 
-interface BookSelector {
-    book: Book;
+interface RawBook {
+    total  : number;
+    books  : Book[];
 }
 
-export function getBooks () {
+export function useBooks () {
     const [books, setBooks] = useState<Book[]>([]);
 
     useEffect(() => {
-    async function load() {
-        const res = await fetch("http://localhost:8000/books");
-        const data = await res.json() as RawBookData;
+        async function load() {
+            try {
+                const res = await fetch("http://localhost:8000/books");    
+                const data = await res.json() as RawBook;
+            
+                if (data && Array.isArray(data.books)) {
+                    setBooks(data.books);
+                } else {
+                    console.error('Invalid data structure:', data);
+                    setBooks([]);
+                }
+            } catch (error) {
+                console.error('Failed to fetch books:', error);
+                setBooks([]);
+            }
+        }
 
-        const arr = Object.entries(data).map(([id, info]) => ({
-        id: Number(id),
-        title: info.title,
-        cover: info.cover,
-        txt: info.txt
-        }));
-
-        setBooks(arr);
-    }
-
-    load();
+        load();
     }, []);
 
     return books;
 }
 
-export function BookThumbnail ({book}: BookSelector) {
+export function BookThumbnail ({book} : {book : Book}) {
     return (
         <div className="group cursor-pointer">
             <div className="relative overflow-hidden rounded-xl bg-white border-2 border-blue-950 transition-all hover:border-blue-800 hover:shadow-lg">
