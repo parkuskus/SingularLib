@@ -4,6 +4,7 @@ from app.services.data_loader import get_data_loader
 
 router = APIRouter()
 
+
 @router.get("/")
 def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
     """
@@ -11,7 +12,6 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
     Contoh:
         /search/text/?query=magic
     """
-
 
     # Ambil instance text_processor secara konsisten
     try:
@@ -38,15 +38,13 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
         book_id = item["book_id"]
         info = data_loader.get_book(book_id)
 
-        enriched_results.append({
-            "book_id": book_id,
-            "similarity": item["similarity"],
-            "title": info["title"] if info else "Unknown",
-            "cover": info["cover"] if info else None
-        })
+        enriched_results.append(
+            {
+                "book_id": book_id,
+                "similarity": item["similarity"],
+                "title": info["title"] if info else "Unknown",
+                "cover": info["cover"] if info else None,
+            }
+        )
 
-    return {
-        "query": query,
-        "count": len(enriched_results),
-        "results": enriched_results
-    }
+    return {"query": query, "count": len(enriched_results), "results": enriched_results}
