@@ -11,6 +11,7 @@ class DataLoader:
         self.books = {}         # key: id, value: {title, cover, txt_path}
         self.documents = []     # list of raw text for TF-IDF/LSA
         self.book_ids = []      # list of ID as ordering for TF-IDF rows
+        self.title_lower = {}   # cache: book_id -> title.lower()
 
     # ------------------------------------------------------------
     # LOAD MAPPER.JSON
@@ -40,6 +41,11 @@ class DataLoader:
                 "cover": os.path.join(self.covers_dir, cover_file),
                 "txt": os.path.join(self.txt_dir, txt_file)
             }
+            # cache lowercase title for fast substring search
+            try:
+                self.title_lower[book_id] = (info.get("title") or "").lower()
+            except Exception:
+                self.title_lower[book_id] = ""
 
         print(f"[DataLoader] Loaded {len(self.books)} book metadata.")
 
