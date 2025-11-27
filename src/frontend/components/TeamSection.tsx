@@ -6,23 +6,23 @@ import MemberCard from "@/components/MemberCard";
 export default function TeamSection() {
   const members = [
     {
-      name: "Aurellio F",
-      role: "Frontend Engineer",
+      name: "Muhammad Aufar Rizqi Kusuma",
+      role: "Fullstack Developer",
       roleLink: "/about",
-      avatarSrc: "/images/members/aurellio.jpg",
-      bio: "Frontend developer focused on clean UI, performance, and delightful UX.",
+      avatarSrc: "/aufar.jpg",
+      bio: "Builds modern, responsive, and user-friendly web interfaces. Works with React/Next.js and ensures fast, clean, and well-integrated UI connected to backend APIs.",
     },
     {
-      name: "Siti R.",
-      role: "Data Scientist",
-      avatarSrc: "/images/members/siti.jpg",
-      bio: "Works on search pipelines and text processing for the backend.",
+      name: "Stavanus Agustaf Wongso",
+      role: "Backend Developer",
+      avatarSrc: "/nus.jpeg",
+      bio: "Develops APIs, manages databases, and ensures the system is secure, fast, and scalable. Focuses on server architecture, integrations, and overall application performance.",
     },
     {
-      name: "Budi H.",
-      role: "ML Engineer",
-      avatarSrc: "/images/members/budi.jpg",
-      bio: "Optimizes models and retrieval for fast, accurate recommendations.",
+      name: "Vincent Rionarlie",
+      role: "Frontend Developer",
+      avatarSrc: "/vincent.jpeg",
+      bio: "Works across both frontend and backend. Delivers end-to-end features by combining strong UI/UX implementation with robust server-side development.",
     },
   ];
 
@@ -34,7 +34,6 @@ export default function TeamSection() {
             key={m.name}
             name={m.name}
             role={m.role}
-            roleLink={m.roleLink}
             avatarSrc={m.avatarSrc}
             bio={m.bio}
           />

@@ -34,16 +34,19 @@ const page = () => {
                 title="Text-Based Search"
                 description="Search through our vast collection using keywords, titles, or authors with intelligent text similarity algorithms."
                 icon={<Search className="w-5 h-5" />}
+                href={'/search'}
               />
               <FeatureCard
                 title="Image-Based Search"
                 description="Find books by cover or diagram — upload an image and we search visually similar books."
                 icon={<Image className="w-5 h-5" />}
+                href={'/search'}
               />
               <FeatureCard
                 title="Fast Retrieval"
                 description="Optimized LSA-backed indexes return accurate results quickly even for large corpora."
                 icon={<Sparkles className="w-5 h-5" />}
+                href={'/books'}
               />
             </div>
           </div>
