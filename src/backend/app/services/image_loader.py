@@ -2,7 +2,8 @@ import numpy as np
 from PIL import Image
 import io
 
-IMG_SIZE = (64, 64)
+# TO USE ORIGINAL IMAGE SIZE: Change the line below to: IMG_SIZE = None
+IMG_SIZE = (128, 128)  # Fixed size: 64x64 pixels
 
 
 def preprocess_image_from_path(path: str, to_gray: bool = True):
@@ -18,14 +19,17 @@ def preprocess_pil_image(img: Image.Image, to_gray=True):
     """
     Preprocess objek PIL.Image:
     - grayscale/RGB
-    - resize (64x64)
+    - resize (64x64 by default, or original size if IMG_SIZE is None)
     - normalisasi pixel menjadi 0..1
     """
+
+    # Use fixed size (64x64) or original size if IMG_SIZE is None
+    target_size = IMG_SIZE if IMG_SIZE is not None else img.size  # (width, height)
 
     # normalize and resize
     if to_gray:
         # Use Rec.709 luminance: I = 0.2126 R + 0.7152 G + 0.0722 B
-        img = img.convert("RGB").resize(IMG_SIZE, Image.Resampling.LANCZOS)
+        img = img.convert("RGB").resize(target_size, Image.Resampling.LANCZOS)
         arr = np.asarray(img, dtype=np.float32)
         R = arr[..., 0]
         G = arr[..., 1]
@@ -34,7 +38,7 @@ def preprocess_pil_image(img: Image.Image, to_gray=True):
         I = I / 255.0
         return I.flatten()
     else:
-        img = img.convert("RGB").resize(IMG_SIZE, Image.Resampling.LANCZOS)
+        img = img.convert("RGB").resize(target_size, Image.Resampling.LANCZOS)
         arr = np.asarray(img, dtype=np.float32) / 255.0
         # return as HxWxC flattened vector (row-major)
         return arr.flatten()
@@ -53,7 +57,9 @@ def dhash(image: Image.Image, hash_size: int = 8) -> np.uint64:
     """
     # convert to RGB, compute Rec.709 luminance, then resize
     # We compute luminance with Rec.709: I = 0.2126 R + 0.7152 G + 0.0722 B
-    img_rgb = image.convert("RGB").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
+    img_rgb = image.convert("RGB").resize(
+        (hash_size + 1, hash_size), Image.Resampling.LANCZOS
+    )
     arr = np.asarray(img_rgb, dtype=np.float32)
     R = arr[..., 0]
     G = arr[..., 1]

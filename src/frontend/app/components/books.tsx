@@ -43,7 +43,7 @@ export function BookThumbnail ({book} : {book : Book}) {
     return (
         <div className="group cursor-pointer">
             <div className="relative overflow-hidden rounded-xl bg-white border-2 border-blue-950 transition-all hover:border-blue-800 hover:shadow-lg">
-                <div className="aspect-[3/4] overflow-hidden">
+                <div className="aspect-3/4 overflow-hidden">
                 <ImageF
                     src={book.cover}
                     alt={book.title}
