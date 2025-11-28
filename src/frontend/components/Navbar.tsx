@@ -35,6 +35,13 @@ export default function Navbar() {
         </Link>
 
         <Link
+          href="/books"
+          className="text-gray-300 hover:text-indigo-300 transition"
+        >
+          Books
+        </Link>
+
+        <Link
           href="/about-us"
           className="text-gray-300 hover:text-indigo-300 transition"
         >
