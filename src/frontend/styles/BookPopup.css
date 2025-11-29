@@ -1,0 +1,25 @@
+/* @tailwind base;
+@tailwind components;
+@tailwind utilities;
+@reference "./globals.css" */
+
+@layer components {
+  /* header helper */
+  .book-popup-header {
+    width: 100%;
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+    transition: height 320ms ease;
+  }
+
+  /* content wrapper helpers */
+  .book-popup-scroll {
+    padding: 2.5rem; /* tailwind p-10 */
+    overflow-y: auto;
+    flex: 1 1 auto;
+    white-space: pre-line;
+    font-size: 0.875rem; /* text-sm */
+    color: #374151; /* text-gray-700 */
+  }
+}
