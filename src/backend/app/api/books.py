@@ -1,5 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from app.services.data_loader import DataLoader, get_data_loader
+from app.services.text_processor_initializer import get_text_processor
+import numpy as np
 
 router = APIRouter()
 
@@ -40,3 +42,62 @@ def get_book_detail(book_id: str):
         "cover": book["cover"],
         "content": content[:1000] + "..."  # preview
     }
+
+
+@router.get("/{book_id}/recommendations")
+def get_recommendations(book_id: str, top_k: int = 5):
+    """
+    Return top-k recommended books similar to the given `book_id` using LSA cosine similarity.
+    """
+    # get data loader
+    try:
+        data_loader = get_data_loader()
+    except Exception:
+        raise HTTPException(status_code=500, detail="Data loader not initialized.")
+
+    # ensure book exists
+    if book_id not in data_loader.book_ids:
+        raise HTTPException(status_code=404, detail="Book ID not found")
+
+    # get text processor
+    try:
+        tp = get_text_processor()
+    except Exception:
+        raise HTTPException(status_code=500, detail="Text processor not initialized.")
+
+    if tp.docs_lsa is None:
+        raise HTTPException(status_code=500, detail="Document LSA vectors not available.")
+
+    # find index of the book in data_loader.book_ids
+    try:
+        idx = data_loader.book_ids.index(book_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Book ID not indexed for text search")
+
+    docs = tp.docs_lsa  # shape (N, k)
+    q = docs[idx]
+    # compute cosine similarities vectorized
+    doc_norms = np.linalg.norm(docs, axis=1)
+    q_norm = np.linalg.norm(q)
+    if q_norm == 0 or np.any(doc_norms == 0):
+        sims = np.zeros(docs.shape[0])
+    else:
+        sims = (docs @ q) / (doc_norms * q_norm)
+
+    # exclude self
+    sims[idx] = -np.inf
+
+    top_idx = np.argsort(sims)[::-1][:max(1, int(top_k))]
+
+    results = []
+    for i in top_idx:
+        bid = data_loader.book_ids[i]
+        info = data_loader.get_book(bid)
+        results.append({
+            "book_id": bid,
+            "similarity": float(sims[i]),
+            "title": info["title"] if info else "Unknown",
+            "cover": info["cover"] if info else None,
+        })
+
+    return {"book_id": book_id, "count": len(results), "results": results}

@@ -48,3 +48,48 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
         )
 
     return {"query": query, "count": len(enriched_results), "results": enriched_results}
+
+
+@router.get("/title")
+def search_title(
+    title: str = Query(..., min_length=1, description="Substring search on book title"),
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    per_page: int = Query(20, ge=1, le=100, description="Results per page"),
+):
+    """
+    Substring matching search for book titles (case-insensitive) with pagination.
+    Example: /search/title?title=algoritma&page=1&per_page=10
+    """
+    try:
+        data_loader = get_data_loader()
+    except Exception:
+        raise HTTPException(status_code=500, detail="Data loader not initialized.")
+
+    q = title.strip().lower()
+    if q == "":
+        raise HTTPException(status_code=400, detail="Title query cannot be empty.")
+
+    # Use cached lowercase titles from DataLoader for performance
+    matched = []
+    for bid in data_loader.book_ids:
+        title_lower = data_loader.title_lower.get(bid, "")
+        if q in title_lower:
+            pos = title_lower.find(q)
+            info = data_loader.get_book(bid)
+            # guard against missing metadata
+            title_val = info.get("title") if info is not None else ""
+            cover_val = info.get("cover") if info is not None else None
+            # reuse same shape as get_all_books() entries
+            b = {"id": bid, "title": title_val, "cover": cover_val}
+            matched.append((pos, len(title_lower), b))
+
+    # sort by occurrence position then shorter title
+    matched.sort(key=lambda x: (x[0], x[1]))
+    matched_books = [m[2] for m in matched]
+
+    total = len(matched_books)
+    start = (page - 1) * per_page
+    end = start + per_page
+    page_items = matched_books[start:end]
+
+    return {"total": total, "page": page, "per_page": per_page, "books": page_items}

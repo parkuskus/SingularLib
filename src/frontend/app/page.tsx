@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { BookThumbnail, useBooks } from "./components/books";
 import Image from "next/image";
+import HeroPage from "@/components/HeroPage";
 
 interface SearchResult {
   book_id: string;
@@ -48,6 +49,7 @@ export default function Home() {
   //   (currentPage - 1) * booksPerPage,
   //   currentPage * booksPerPage
   // );  // Handle image search
+
   const handleImageSearch = async (file: File) => {
     setIsSearching(true);
     setSearchResults(null);
@@ -119,6 +121,8 @@ export default function Home() {
             <input
               className="w-full pl-12 pr-14 py-3 bg-white border-2 border-blue-950 rounded-full focus:outline-none focus:border-blue-800 focus:ring-2 focus:ring-blue-850 text-gray-700 placeholder-gray-400"
               placeholder="Search by title, author, category, or image..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
 
             {/* Image Upload Button */}
@@ -218,9 +222,15 @@ export default function Home() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-              {displayedBooks.map((book) => (
-                <BookThumbnail key={book.id} book={book} />
-              ))}
+              {(displayedBooks || [])
+                .filter(
+                  (book) =>
+                    !searchQuery ||
+                    book.title.toLowerCase().includes(searchQuery.toLowerCase())
+                )
+                .map((book) => (
+                  <BookThumbnail key={book.id} book={book} />
+                ))}
             </div>
           </>
         )}
