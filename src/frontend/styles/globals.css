@@ -6,8 +6,6 @@
 
 /* temporary template */
 
-/* @custom-variant dark (&:is(.dark *)); */
-
 .light {
   --font-size: 16px;
   --background: #ffffff;
