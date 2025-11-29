@@ -7,6 +7,7 @@ from app.api import books, search_text, search_image
 # Global Services
 from app.services.data_loader import init_data_loader,get_data_loader
 from app.services.text_processor_initializer import init_text_processor
+from app.services.image_processor_initializer import init_image_processor
 
 app = FastAPI(
     title="Digital Library Backend",
@@ -37,6 +38,12 @@ def startup_event():
     init_data_loader()
     print("🟢 Initializing TextProcessor...")
     init_text_processor()
+    print("🟡 Initializing ImageProcessor...")
+    try:
+        init_image_processor()
+    except Exception as e:
+        print(f"⚠️  Warning: Image processor initialization failed: {e}")
+        print("   Image search will not be available.")
     print("✅ Backend is ready!")
 
 
