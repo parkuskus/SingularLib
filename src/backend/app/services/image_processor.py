@@ -85,7 +85,9 @@ class ImageSearchEngine:
                 f"mean_vector.npy not found: {mean_path}\n"
                 "Please run build_image_index.py first."
             )
-        self.mean_vector = np.load(mean_path).flatten()
+        mean_vector_loaded = np.load(mean_path)
+        mean_vector_original_shape = mean_vector_loaded.shape
+        self.mean_vector = mean_vector_loaded.flatten()  # Flatten untuk perhitungan
         
         # Load coefficient matrix
         coeff_path = os.path.join(cache_dir, "coefficient_matrix.npy")
@@ -108,7 +110,7 @@ class ImageSearchEngine:
         
         print(f"[ImageSearchEngine] Loaded PCA data:")
         print(f"  - Uk shape: {self.Uk.shape}")
-        print(f"  - Mean vector shape: {self.mean_vector.shape}")
+        print(f"  - Mean vector shape: {mean_vector_original_shape} (saved as column vector, flattened to {self.mean_vector.shape} for computation)")
         print(f"  - Coefficient matrix shape: {self.coefficient_matrix.shape}")
         print(f"  - Metadata: {len(self.metadata)} images")
     
