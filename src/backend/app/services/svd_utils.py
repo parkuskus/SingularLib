@@ -1,7 +1,7 @@
 # Singular Value Decomposition (SVD) from scratch
 # Mengikuti "Cara 1" dari slide: SVD via A^T @ A
 import numpy as np
-from app.services.eigen_utils import lanczos_eigen
+from .eigen_utils import lanczos_eigen
 
 
 def right_singular_vectors(A):
@@ -221,3 +221,170 @@ def sigma_vector(eigenvalues, m, n):
         Sigma[i] = Sigma_nonzero[i]
 
     return Sigma, Sigma_matrix
+
+
+def compute_pca_from_images(X, k, max_iter=1000, tol=1e-8):
+    """
+    Menghitung PCA dari matriks gambar yang sudah dinormalisasi menggunakan SVD.
+    Sesuai dengan instruksi:
+    - C = (1/N) * X * X^T (covariance matrix)
+    - Eigenvectors dari C adalah columns dari U dari SVD: X = U Σ V^T
+    - Uk = [u1 u2 ... uk] - top k eigenvectors
+    
+    Implementasi efisien untuk D >> N:
+    - Hitung X^T @ X (N × N) terlebih dahulu (lebih efisien daripada X @ X^T untuk D >> N)
+    - Gunakan Lanczos untuk mendapatkan top k eigenvalues/eigenvectors dari X^T @ X
+    - Hitung top k columns dari U menggunakan: u_i = (1/σ_i) * X @ v_i
+    
+    Input:
+        X: numpy array (D × N) - matriks gambar yang sudah dinormalisasi
+           - D = jumlah piksel per gambar (misalnya 64×64 = 4096)
+           - N = jumlah gambar
+           - Setiap kolom adalah vektor piksel satu gambar yang sudah dinormalisasi
+        k: int - jumlah principal components yang diinginkan (k <= min(D, N))
+        max_iter: int - maksimum iterasi untuk Lanczos/QR
+        tol: float - tolerance untuk konvergensi
+    Output:
+        Uk: numpy array (D × k) - matriks dengan kolom-kolom adalah top k eigenvectors
+            (principal components) sesuai Equation (9)
+        eigenvalues: numpy array (k,) - eigenvalues dari covariance matrix C
+                     (eigenvalues dari X @ X^T, diurutkan descending)
+        singular_values: numpy array (k,) - singular values (σ_1, σ_2, ..., σ_k)
+    """
+    D, N = X.shape
+    
+    if k > min(D, N):
+        k = min(D, N)
+        print(f"Warning: k reduced to {k} (max possible)")
+    
+    if k <= 0:
+        raise ValueError("k must be positive")
+    
+    print(f"Computing PCA for image matrix X: shape ({D}, {N})")
+    print(f"  - Requested k = {k} principal components")
+    
+    # Untuk efisiensi: jika D >> N, hitung X^T @ X (N × N) terlebih dahulu
+    # Ini lebih efisien daripada menghitung X @ X^T (D × D) untuk D >> N
+    print("  - Computing X^T @ X (N × N) for efficiency...")
+    XtX = X.T @ X  # Shape: (N × N)
+    
+    # Hitung top k eigenvalues dan eigenvectors dari X^T @ X menggunakan Lanczos
+    # Eigenvalues dari X^T @ X = eigenvalues dari X @ X^T (sama)
+    print(f"  - Computing top {k} eigenvalues/eigenvectors via Lanczos...")
+    eigenvals_XtX, eigenvecs_V = lanczos_eigen(XtX, k=k, max_iter=max_iter, tol=tol)
+    
+    # Eigenvalues sudah diurutkan descending dari lanczos_eigen
+    # Eigenvectors V adalah right singular vectors (columns of V)
+    
+    # Hitung singular values: σ_i = sqrt(λ_i)
+    singular_values = np.sqrt(np.maximum(eigenvals_XtX, 0))  # Shape: (k,)
+    
+    # Hitung top k left singular vectors (columns of U) yang merupakan
+    # eigenvectors dari X @ X^T (principal components)
+    # Formula: u_i = (1/σ_i) * X @ v_i
+    print(f"  - Computing top {k} left singular vectors (principal components)...")
+    Uk = np.zeros((D, k), dtype=X.dtype)
+    tol_svd = 1e-10
+    
+    for i in range(k):
+        v_i = eigenvecs_V[:, i]  # Right singular vector ke-i (shape: N,)
+        sigma_i = singular_values[i]  # Singular value ke-i
+        
+        if sigma_i > tol_svd:
+            # u_i = (1/σ_i) * X @ v_i
+            # X shape: (D, N), v_i shape: (N,)
+            # Result: (D,)
+            Xv_i = X @ v_i  # Shape: (D,)
+            u_i = Xv_i / sigma_i
+            
+            # Normalisasi untuk memastikan ||u_i|| = 1
+            norm = np.linalg.norm(u_i)
+            if norm > tol_svd:
+                u_i = u_i / norm
+            else:
+                # Fallback: normalisasi langsung dari Xv_i
+                norm_Xv = np.linalg.norm(Xv_i)
+                if norm_Xv > tol_svd:
+                    u_i = Xv_i / norm_Xv
+                else:
+                    u_i = np.zeros(D)
+            
+            # Pastikan tanda konsisten: elemen pertama yang bukan nol positif
+            for j in range(len(u_i)):
+                if abs(u_i[j]) > tol_svd:
+                    if u_i[j] < 0:
+                        u_i = -u_i
+                    break
+        else:
+            u_i = np.zeros(D)
+        
+        Uk[:, i] = u_i
+    
+    # Eigenvalues dari covariance matrix C = (1/N) * X @ X^T
+    # Eigenvalues dari X @ X^T = eigenvalues dari X^T @ X (sama)
+    # Untuk covariance matrix, eigenvalues = eigenvals_XtX / N
+    # Tapi untuk PCA, kita bisa gunakan eigenvals_XtX langsung
+    # (scaling 1/N tidak mengubah eigenvectors, hanya eigenvalues)
+    eigenvalues_cov = eigenvals_XtX  # Bisa juga dibagi N jika perlu: eigenvals_XtX / N
+    
+    print(f"  ✓ Uk matrix shape: ({Uk.shape[0]}, {Uk.shape[1]})")
+    print(f"  ✓ Top singular value: {singular_values[0]:.6f}")
+    print(f"  ✓ Bottom singular value: {singular_values[-1]:.6f}")
+    
+    return Uk, eigenvalues_cov, singular_values
+
+
+def compute_image_similarity(query_vector, Uk, dataset_coefficients):
+    """
+    Menghitung similaritas antara query image dan semua gambar di dataset menggunakan PCA.
+    Sesuai dengan instruksi:
+    - Equation (13): c_q = U_k^T x_q' - project query image ke PCA space
+    - Equation (14): d_i = ||c_q - c_i||_2 - Euclidean distance antara coefficient vectors
+    
+    Input:
+        query_vector: numpy array (D,) - vektor query image yang sudah dinormalisasi
+                      (x_q' setelah dikurangi mean)
+        Uk: numpy array (D × k) - matriks principal components
+        dataset_coefficients: numpy array (k × N) - coefficient vectors untuk semua gambar di dataset
+                              (C = U_k^T @ X, dimana X adalah normalized image matrix)
+    Output:
+        distances: numpy array (N,) - Euclidean distances untuk setiap gambar di dataset
+                  (semakin kecil, semakin similar)
+        similarities: numpy array (N,) - Similarity scores (1 / (1 + distance)) untuk interpretasi
+    """
+    # Equation (13): c_q = U_k^T x_q'
+    # Uk shape: (D, k), query_vector shape: (D,)
+    # Result: (k,)
+    c_q = Uk.T @ query_vector  # Shape: (k,)
+    
+    # Equation (14): d_i = ||c_q - c_i||_2 untuk setiap gambar i
+    # dataset_coefficients shape: (k, N) - setiap kolom adalah c_i
+    # c_q shape: (k,)
+    # Compute: ||c_q - c_i||_2 untuk setiap i
+    # Broadcasting: (k, 1) - (k, N) = (k, N), lalu compute norm per kolom
+    diff = c_q.reshape(-1, 1) - dataset_coefficients  # Shape: (k, N)
+    distances = np.linalg.norm(diff, axis=0)  # Shape: (N,)
+    
+    # Convert distance ke similarity score (optional, untuk interpretasi)
+    # Similarity = 1 / (1 + distance), semakin besar semakin similar
+    similarities = 1.0 / (1.0 + distances)
+    
+    return distances, similarities
+
+
+def compute_dataset_coefficients(X, Uk):
+    """
+    Menghitung coefficient vectors untuk semua gambar di dataset.
+    C = U_k^T @ X, dimana setiap kolom adalah coefficient vector c_i untuk gambar ke-i.
+    
+    Input:
+        X: numpy array (D × N) - normalized image matrix
+        Uk: numpy array (D × k) - principal components matrix
+    Output:
+        C: numpy array (k × N) - coefficient matrix, setiap kolom adalah c_i
+    """
+    # C = U_k^T @ X
+    # Uk^T shape: (k, D), X shape: (D, N)
+    # Result: (k, N)
+    C = Uk.T @ X
+    return C
