@@ -3,7 +3,7 @@ from PIL import Image
 import io
 
 # TO USE ORIGINAL IMAGE SIZE: Change the line below to: IMG_SIZE = None
-IMG_SIZE = (128, 128)  # Fixed size: 64x64 pixels
+IMG_SIZE = (64, 64)  # Fixed size: 64x64 pixels
 
 
 def preprocess_image_from_path(path: str, to_gray: bool = True):
@@ -21,6 +21,12 @@ def preprocess_pil_image(img: Image.Image, to_gray=True):
     - grayscale/RGB
     - resize (64x64 by default, or original size if IMG_SIZE is None)
     - normalisasi pixel menjadi 0..1
+    - flatten dengan column-major order (sesuai Equation 3)
+    
+    Sesuai dokumentasi:
+    - Matrix A (m × n) diubah menjadi vektor kolom x (mn × 1)
+    - dengan cara menggabungkan setiap kolom matriks A secara berurutan
+    - x = [a_11, a_21, ..., a_m1, a_12, a_22, ..., a_m2, ..., a_1n, a_2n, ..., a_mn]^T
     """
 
     # Use fixed size (64x64) or original size if IMG_SIZE is None
@@ -36,12 +42,19 @@ def preprocess_pil_image(img: Image.Image, to_gray=True):
         B = arr[..., 2]
         I = 0.2126 * R + 0.7152 * G + 0.0722 * B
         I = I / 255.0
-        return I.flatten()
+        # Column-major flattening (Fortran-style): concatenate columns
+        # I adalah (height, width), kita ingin flatten column-major
+        return I.flatten('F')  # 'F' = Fortran-style (column-major)
     else:
         img = img.convert("RGB").resize(target_size, Image.Resampling.LANCZOS)
         arr = np.asarray(img, dtype=np.float32) / 255.0
-        # return as HxWxC flattened vector (row-major)
-        return arr.flatten()
+        # Untuk RGB, flatten dengan column-major per channel
+        # Shape: (height, width, channels)
+        # Kita flatten menjadi (height*width*channels,) dengan column-major
+        h, w, c = arr.shape
+        # Reshape untuk flatten column-major: transpose dulu lalu flatten
+        arr_reshaped = arr.reshape(h * w, c)
+        return arr_reshaped.flatten('F')
 
 
 # --- Image feature helpers (dHash + color histogram) ---
