@@ -41,11 +41,59 @@ def startup_event():
     print("🟢 Initializing TextProcessor...")
     init_text_processor()
     print("🟡 Initializing ImageProcessor...")
+    # Ensure image cache exists, if missing, build index and compute PCA automatically
     try:
-        init_image_processor()
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        # repo root (up 4 levels from this file: app -> backend -> src -> repo)
+        repo_root = Path(__file__).resolve().parents[3]
+        backend_cache = Path(repo_root) / "src" / "backend" / "app_cache"
+
+        required_files = [
+            backend_cache / "image_matrix.npy",
+            backend_cache / "mean_vector.npy",
+            backend_cache / "image_meta.json",
+            backend_cache / "coefficient_matrix.npy",
+            backend_cache / "Uk.npy",
+        ]
+
+        missing = [p for p in required_files if not p.exists()]
+        if missing:
+            print("   Image cache missing, generating image index and PCA:")
+            try:
+                build_script = repo_root / "scripts" / "build_image_index.py"
+                pca_script = repo_root / "scripts" / "compute_pca.py"
+
+                if build_script.exists():
+                    print(f"   Running: {build_script}")
+                    subprocess.run([sys.executable, str(build_script)], check=True)
+                else:
+                    print(f"   Warning: {build_script} not found; cannot build image index.")
+
+                if pca_script.exists():
+                    print(f"   Running: {pca_script}")
+                    subprocess.run([sys.executable, str(pca_script)], check=True)
+                else:
+                    print(f"   Warning: {pca_script} not found; cannot compute PCA.")
+            except subprocess.CalledProcessError as ex:
+                print(f"   Error while generating image cache: {ex}")
+
+        # Try to initialize image processor (may still fail if something else is wrong)
+        try:
+            init_image_processor()
+        except Exception as e:
+            print(f"⚠️  Warning: Image processor initialization failed: {e}")
+            print("   Image search will not be available.")
     except Exception as e:
-        print(f"⚠️  Warning: Image processor initialization failed: {e}")
-        print("   Image search will not be available.")
+        # Fallback: if any unexpected error occurs while trying to auto-generate cache
+        print(f"⚠️  Warning while preparing image cache: {e}")
+        try:
+            init_image_processor()
+        except Exception as ie:
+            print(f"⚠️  Warning: Image processor initialization failed: {ie}")
+            print("   Image search will not be available.")
     print("✅ Backend is ready!")
 
 
