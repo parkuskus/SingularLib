@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, HTTPException, Query
 from app.services.text_processor_initializer import get_text_processor
 from app.services.data_loader import get_data_loader
@@ -38,12 +39,18 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
         book_id = item["book_id"]
         info = data_loader.get_book(book_id)
 
+        # Build proper cover URL
+        cover_url = None
+        if info and info.get("cover"):
+            cover_filename = os.path.basename(info["cover"])
+            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+
         enriched_results.append(
             {
                 "book_id": book_id,
                 "similarity": item["similarity"],
                 "title": info["title"] if info else "Unknown",
-                "cover": info["cover"] if info else None,
+                "cover": cover_url,
             }
         )
 
@@ -78,9 +85,13 @@ def search_title(
             info = data_loader.get_book(bid)
             # guard against missing metadata
             title_val = info.get("title") if info is not None else ""
-            cover_val = info.get("cover") if info is not None else None
+            # Build proper cover URL
+            cover_url = None
+            if info and info.get("cover"):
+                cover_filename = os.path.basename(info["cover"])
+                cover_url = f"http://localhost:8000/covers/{cover_filename}"
             # reuse same shape as get_all_books() entries
-            b = {"id": bid, "title": title_val, "cover": cover_val}
+            b = {"id": bid, "title": title_val, "cover": cover_url}
             matched.append((pos, len(title_lower), b))
 
     # sort by occurrence position then shorter title

@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from app.services.image_processor_initializer import get_image_processor
 from app.services.data_loader import get_data_loader
@@ -80,12 +81,18 @@ def search_image(file: UploadFile = File(...), top_k: int = Query(10, ge=1, le=1
         book_id = item["book_id"]
         info = data_loader.get_book(book_id)
         
+        # Build proper cover URL
+        cover_url = None
+        if info and info.get("cover"):
+            cover_filename = os.path.basename(info["cover"])
+            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+        
         enriched_results.append({
             "book_id": book_id,
             "similarity": item["similarity"],
             "distance": item["distance"],
             "title": info["title"] if info else "Unknown",
-            "cover": info["cover"] if info else None,
+            "cover": cover_url,
         })
     
     return {
