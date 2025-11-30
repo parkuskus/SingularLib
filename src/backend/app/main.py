@@ -1,5 +1,7 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 # Routers
 from app.api import books, search_text, search_image
@@ -53,6 +55,17 @@ def startup_event():
 app.include_router(books.router, prefix="/books", tags=["Books"])
 app.include_router(search_text.router, prefix="/search", tags=["Text Search"])
 app.include_router(search_image.router, prefix="/search", tags=["Image Search"])
+
+
+# ========================================
+# STATIC FILES (serve cover images)
+# ========================================
+base_dir = os.path.dirname(os.path.dirname(__file__))
+data_dir = os.path.join(base_dir, "data")
+covers_dir = os.path.join(data_dir, "covers")
+
+if os.path.exists(covers_dir):
+    app.mount("/covers", StaticFiles(directory=covers_dir), name="covers")
 
 
 # ========================================

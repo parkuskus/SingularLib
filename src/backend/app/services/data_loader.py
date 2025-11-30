@@ -81,10 +81,12 @@ class DataLoader:
         """Kembalikan list metadata buku untuk /books."""
         result = []
         for bid, info in self.books.items():
+            # Extract just the filename from the cover path
+            cover_filename = os.path.basename(info["cover"])
             result.append({
                 "id": bid,
                 "title": info["title"],
-                "cover": info["cover"]
+                "cover": f"http://localhost:8000/covers/{cover_filename}"
             })
         return result
 

@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, HTTPException
 from app.services.data_loader import DataLoader, get_data_loader
 from app.services.text_processor_initializer import get_text_processor
@@ -36,11 +37,39 @@ def get_book_detail(book_id: str):
     except:
         content = ""
 
+    # Build proper cover URL
+    cover_filename = os.path.basename(book["cover"])
+    cover_url = f"http://localhost:8000/covers/{cover_filename}"
+
     return {
         "id": book_id,
         "title": book["title"],
-        "cover": book["cover"],
+        "cover": cover_url,
         "content": content[:1000] + "..."  # preview
+    }
+
+
+@router.get("/{book_id}/content")
+def get_book_content(book_id: str):
+    """
+    Mengambil full content buku berdasarkan ID.
+    """
+    data_loader = get_data_loader()
+    book = data_loader.get_book(book_id)
+
+    if not book:
+        return {"error": "Book not found"}
+
+    try:
+        with open(book["txt"], "r", encoding="utf-8") as f:
+            content = f.read()
+    except:
+        content = ""
+
+    return {
+        "id": book_id,
+        "title": book["title"],
+        "content": content
     }
 
 
@@ -93,11 +122,16 @@ def get_recommendations(book_id: str, top_k: int = 5):
     for i in top_idx:
         bid = data_loader.book_ids[i]
         info = data_loader.get_book(bid)
+        # Build proper cover URL
+        cover_url = None
+        if info and info.get("cover"):
+            cover_filename = os.path.basename(info["cover"])
+            cover_url = f"http://localhost:8000/covers/{cover_filename}"
         results.append({
             "book_id": bid,
             "similarity": float(sims[i]),
             "title": info["title"] if info else "Unknown",
-            "cover": info["cover"] if info else None,
+            "cover": cover_url,
         })
 
     return {"book_id": book_id, "count": len(results), "results": results}
