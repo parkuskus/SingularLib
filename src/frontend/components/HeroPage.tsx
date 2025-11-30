@@ -40,7 +40,7 @@ export default function HeroPage() {
                        text-white/90 font-semibold
                        border border-white/20
                        hover:bg-[#2a1660] hover:opacity-80 transition-colors`}
-            href="/about"
+            href="/about-us"
           >
             Learn More
           </Link>
