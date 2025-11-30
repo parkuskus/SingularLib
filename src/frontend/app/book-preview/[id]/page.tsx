@@ -1,110 +1,211 @@
 "use client";
-"use router";
-// import { useParams, useNavigate } from "react-router-dom";
-import { useParams, useRouter} from "next/navigation";
+import { useParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-// import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { BookCard } from "@/components/BookCard";
-import Navbar from "@/components/Navbar"
-// import bookCover1 from "@/assets/book-cover-1.jpg";
-// import bookCover2 from "@/assets/book-cover-2.jpg";
-// import bookCover4 from "@/assets/book-cover-4.jpg";
+import Navbar from "@/components/Navbar";
 
-const mockBook = {
-  id: "1",
-  title: "Linear Algebra and Its Applications",
-  author: "Gilbert Strang",
-  cover: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3",
-  year: 2016,
-  category: "Mathematics",
-  description: "This leading textbook for first courses in linear algebra comes from the hugely experienced MIT lecturer and author Gilbert Strang. The book's tried and tested approach is direct, offering practical explanations and examples, while showing the beauty and variety of the subject.",
-};
+interface Book {
+  id: string;
+  title: string;
+  cover: string;
+  content?: string;
+}
 
-const similarBooks = [
-  {
-    id: "2",
-    title: "Introduction to Linear Algebra",
-    author: "Gilbert Strang",
-    cover: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3",
-    year: 2019,
-  },
-  {
-    id: "3",
-    title: "Matrix Analysis",
-    author: "Roger A. Horn",
-    cover: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3",
-    year: 2012,
-  },
-  {
-    id: "4",
-    title: "Numerical Linear Algebra",
-    author: "Lloyd N. Trefethen",
-    cover: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3",
-    year: 1997,
-  },
-];
+interface Recommendation {
+  book_id: string;
+  title: string;
+  cover: string;
+  similarity: number;
+}
 
-const page = () => {
+const BookPreviewPage = () => {
+  const params = useParams();
+  const bookId = params?.id as string;
+
+  const [book, setBook] = useState<Book | null>(null);
+  const [similarBooks, setSimilarBooks] = useState<Recommendation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showContent, setShowContent] = useState(false);
+  const [fullContent, setFullContent] = useState<string>("");
+  const [loadingContent, setLoadingContent] = useState(false);
+
+  useEffect(() => {
+    if (!bookId) return;
+
+    async function fetchData() {
+      try {
+        // Fetch book detail
+        const bookRes = await fetch(`http://localhost:8000/books/${bookId}`);
+        if (!bookRes.ok) throw new Error("Failed to fetch book");
+        const bookData = await bookRes.json();
+
+        if (bookData.error) {
+          setError(bookData.error);
+          return;
+        }
+        setBook(bookData);
+
+        // Fetch recommendations
+        const recRes = await fetch(
+          `http://localhost:8000/books/${bookId}/recommendations?top_k=4`
+        );
+        if (recRes.ok) {
+          const recData = await recRes.json();
+          setSimilarBooks(recData.results || []);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [bookId]);
+
+  const handleViewContent = async () => {
+    if (fullContent) {
+      setShowContent(true);
+      return;
+    }
+    setLoadingContent(true);
+    try {
+      const res = await fetch(`http://localhost:8000/books/${bookId}/content`);
+      if (res.ok) {
+        const data = await res.json();
+        setFullContent(data.content || "");
+        setShowContent(true);
+      }
+    } catch (err) {
+      console.error("Failed to fetch content:", err);
+    } finally {
+      setLoadingContent(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] min-h-screen">
+        <Navbar />
+        <div className="flex items-center justify-center py-40">
+          <p className="text-white text-xl">Loading book...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (error || !book) {
+    return (
+      <main className="relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] min-h-screen">
+        <Navbar />
+        <div className="flex items-center justify-center py-40">
+          <p className="text-red-400 text-xl">
+            Error: {error || "Book not found"}
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1]">
-        <Navbar/>
+      <Navbar />
 
-        <div className="max-w-6xl mx-auto py-20">
-            {/* main card */}
-            <Card className="glass-card mb-12">
-                <CardContent className="p-6 md:p-8">
-                    <div className="grid md:grid-cols-[300px_1fr] gap-8 md:items-center">
-                    <div className="aspect-[2/3] overflow-hidden rounded-lg shadow-card">
-                        <img 
-                            src={mockBook.cover} 
-                            alt={`${mockBook.title} cover`}
-                            className="w-full h-full object-cover"
-                        />
-                    </div>
+      <div className="max-w-6xl mx-auto py-20 px-4">
+        {/* Main Card */}
+        <Card className="glass-card mb-12">
+          <CardContent className="p-6 md:p-8">
+            <div className="grid md:grid-cols-[300px_1fr] gap-8 md:items-start">
+              <div className="aspect-[2/3] overflow-hidden rounded-lg shadow-card">
+                <img
+                  src={book.cover}
+                  alt={`${book.title} cover`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
 
-                    <div className="space-y-6">
-                        <div>
-                        {/* <Badge className="mb-3">{mockBook.category}</Badge> */}
-                        <h1 className="text-3xl md:text-4xl font-bold mb-2">{mockBook.title}</h1>
-                        {/* <p className="text-xl text-muted-foreground mb-1">{mockBook.author}</p>
-                        <p className="text-sm text-muted-foreground">Published: {mockBook.year}</p> */}
-                        </div>
+              <div className="space-y-4">
+                <div>
+                  <h1 className="text-3xl md:text-4xl font-bold mb-2">
+                    {book.title}
+                  </h1>
+                </div>
 
-                        <div>
-                        <h2 className="text-xl font-semibold mb-3">Brief</h2>
-                        <p className="text-muted-foreground leading-relaxed">
-                            {mockBook.description}
-                        </p>
-                        </div>
+                <div>
+                  <h2 className="text-xl font-semibold mb-2">Description</h2>
+                  <p className="text-muted-foreground leading-relaxed line-clamp-4">
+                    {book.content || "No content available."}
+                  </p>
+                </div>
 
-                        <Button className="shadow-glow">
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        View Book Content
-                        </Button>
-                    </div>
-                    </div>
-                </CardContent>
-            </Card>
+                <Button
+                  className="shadow-glow"
+                  onClick={handleViewContent}
+                  disabled={loadingContent}
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {loadingContent ? "Loading..." : "View Book's Content"}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-            {/* Similar Books */}
-            <div className="space-y-6">
+        {/* Similar Books */}
+        {similarBooks.length > 0 && (
+          <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h2 className="text-2xl md:text-3xl font-bold">Similar Books</h2>
-                <p className="text-muted-foreground">Based on content similarity</p>
+              <h2 className="text-2xl md:text-3xl font-bold">Similar Books</h2>
+              <p className="text-muted-foreground">
+                Based on content similarity
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {similarBooks.map((book) => (
-                <BookCard key={book.id} {...book} />
-                ))}
+              {similarBooks.map((rec) => (
+                <BookCard
+                  key={rec.book_id}
+                  id={rec.book_id}
+                  title={rec.title}
+                  cover={rec.cover}
+                />
+              ))}
             </div>
-            </div>
-        </div>
+          </div>
+        )}
+      </div>
 
+      {/* Content Modal */}
+      {showContent && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#1a1a2e] rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-white/10">
+              <h2 className="text-2xl font-bold text-white">{book.title}</h2>
+              <button
+                onClick={() => setShowContent(false)}
+                className="text-gray-400 hover:text-white transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Modal Content - Scrollable */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="prose prose-invert max-w-none">
+                <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">
+                  {fullContent || "No content available."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };
 
-export default page;
+export default BookPreviewPage;

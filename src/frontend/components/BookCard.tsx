@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import BookPopup from "@/components/BookPopup";
-import Link from "next/link"
+import Link from "next/link";
 
 export interface BookCardProps {
   id: string;
@@ -12,24 +12,39 @@ export interface BookCardProps {
   cover?: string; // url
 }
 
-export const BookCard: React.FC<BookCardProps> = ({ id, title, author, year, cover }) => {
+export const BookCard: React.FC<BookCardProps> = ({
+  id,
+  title,
+  author,
+  year,
+  cover,
+}) => {
   return (
     <article className="flex flex-col bg-transparent h-[520px]">
-      <div className="rounded-xl overflow-hidden shadow-lg bg-linear-to-b from-[#1b1033] to-[#0e0520] h-full flex flex-col">
-        <div className="h-80 w-full bg-cover bg-center" style={{ backgroundImage: `url(${cover ?? '/images/cover-placeholder.jpg'})` }} />
+      <div className="rounded-xl overflow-hidden shadow-lg bg-linear-to-b from-[#0e0520] to-[#1b1033] h-full flex flex-col">
+        <div
+          className="h-90 w-full bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${cover ?? "/images/cover-placeholder.jpg"})`,
+          }}
+        />
 
-        <div className="p-5 bg-[#0d0713] flex-1 flex flex-col justify-between">
+        <div className="p-5 bg-[#270f5c] flex-1 flex flex-col justify-between">
           <div>
-            <h3 className="text-lg md:text-xl font-bold text-white mb-1 line-clamp-2">{title}</h3>
+            <h3 className="text-lg md:text-xl font-bold text-white mb-1 line-clamp-2">
+              {title}
+            </h3>
             {/* <p className="text-sm text-gray-300 mb-2">{author}</p> */}
             {/* <p className="text-xs text-gray-400 mb-4">{year}</p> */}
           </div>
 
           <div className="pt-2">
-            <Link
-              href="/book-preview/1"
-            >
-              <Button size="lg" variant="default" className="w-full justify-center">
+            <Link href={`/book-preview/${id}`}>
+              <Button
+                size="lg"
+                variant="default"
+                className="w-full justify-center"
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -52,7 +67,6 @@ export const BookCard: React.FC<BookCardProps> = ({ id, title, author, year, cov
           </div>
         </div>
       </div>
-
     </article>
   );
 };
