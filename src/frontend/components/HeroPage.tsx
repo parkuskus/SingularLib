@@ -28,7 +28,7 @@ export default function HeroPage() {
                        text-white font-semibold
                        shadow-[0_10px_40px_rgba(106,90,249,0.28)] hover:shadow-[0_12px_60px_rgba(106,90,249,0.42)] transition-shadow duration-200
                        hover:opacity-95 transform-gpu`}
-            href="/get-started"
+            href="/search"
           >
             Get Started
             <span className="transform group-hover:translate-x-1 transition">→</span>
@@ -40,7 +40,7 @@ export default function HeroPage() {
                        text-white/90 font-semibold
                        border border-white/20
                        hover:bg-[#2a1660] hover:opacity-80 transition-colors`}
-            href="/about"
+            href="/about-us"
           >
             Learn More
           </Link>

@@ -20,7 +20,7 @@ export default function SearchGrid() {
   useEffect(() => {
     async function fetchBooks() {
       try {
-        const res = await fetch("http://localhost:8000/books");
+        const res = await fetch("http://localhost:8000/books/");
         if (!res.ok) throw new Error("Failed to fetch books");
         const data = await res.json();
         setBooks(data.books || []);

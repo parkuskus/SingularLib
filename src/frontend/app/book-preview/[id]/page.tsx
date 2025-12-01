@@ -40,7 +40,10 @@ const BookPreviewPage = () => {
       try {
         // Fetch book detail
         const bookRes = await fetch(`http://localhost:8000/books/${bookId}`);
-        if (!bookRes.ok) throw new Error("Failed to fetch book");
+        if (!bookRes.ok) {
+          const txt = await bookRes.text().catch(() => "");
+          throw new Error(`HTTP ${bookRes.status}: ${txt || bookRes.statusText}`);
+        }
         const bookData = await bookRes.json();
 
         if (bookData.error) {
@@ -49,13 +52,16 @@ const BookPreviewPage = () => {
         }
         setBook(bookData);
 
-        // Fetch recommendations
+        // Fetch recommendations (non-fatal)
         const recRes = await fetch(
           `http://localhost:8000/books/${bookId}/recommendations?top_k=4`
         );
         if (recRes.ok) {
           const recData = await recRes.json();
           setSimilarBooks(recData.results || []);
+        } else {
+          const txt = await recRes.text().catch(() => "");
+          console.warn(`Recommendations fetch failed: HTTP ${recRes.status}: ${txt}`);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unknown error");
@@ -74,13 +80,16 @@ const BookPreviewPage = () => {
     setLoadingContent(true);
     try {
       const res = await fetch(`http://localhost:8000/books/${bookId}/content`);
-      if (res.ok) {
-        const data = await res.json();
-        setFullContent(data.content || "");
-        setShowContent(true);
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        throw new Error(`HTTP ${res.status}: ${txt || res.statusText}`);
       }
+      const data = await res.json();
+      setFullContent(data.content || "");
+      setShowContent(true);
     } catch (err) {
       console.error("Failed to fetch content:", err);
+      setError(err instanceof Error ? err.message : "Failed to fetch content");
     } finally {
       setLoadingContent(false);
     }
