@@ -94,8 +94,8 @@ def get_recommendations(book_id: str, top_k: int = 5):
     except Exception:
         raise HTTPException(status_code=500, detail="Text processor not initialized.")
 
-    if tp.docs_lsa is None:
-        raise HTTPException(status_code=500, detail="Document LSA vectors not available.")
+    if tp.docs_lsa is None or getattr(tp.docs_lsa, 'size', 0) == 0:
+        raise HTTPException(status_code=500, detail="Document LSA vectors not available. Make sure text processor completed initialization and docs_lsa is populated.")
 
     # find index of the book in data_loader.book_ids
     try:
@@ -103,7 +103,15 @@ def get_recommendations(book_id: str, top_k: int = 5):
     except ValueError:
         raise HTTPException(status_code=404, detail="Book ID not indexed for text search")
 
-    docs = tp.docs_lsa  # shape (N, k)
+    docs = tp.docs_lsa  # expected shape (N, k) where N == len(data_loader.book_ids)
+    # sanity check: ensure docs length matches number of indexed book ids
+    if docs.shape[0] != len(data_loader.book_ids):
+        raise HTTPException(status_code=500, detail=f"Inconsistent LSA matrix shape: docs_lsa has {docs.shape[0]} rows but {len(data_loader.book_ids)} book ids are indexed. Recompute text processor cache.")
+
+    # safe access
+    if idx < 0 or idx >= docs.shape[0]:
+        raise HTTPException(status_code=500, detail="Book index out of range for LSA vectors")
+
     q = docs[idx]
     # compute cosine similarities vectorized
     doc_norms = np.linalg.norm(docs, axis=1)

@@ -43,7 +43,6 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
           ? await fetch(url, { signal: controller.signal, method: "POST", body: formData })
           : await fetch(url, { signal: controller.signal });
         if (!res.ok) throw new Error(`Failed to fetch (${res.status})`);
-        
         const data = await res.json();
         // backend returns { books: [...] } for /books and likely { books: [...] } for search
 
