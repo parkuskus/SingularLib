@@ -7,39 +7,72 @@ interface Book {
   id: string;
   title: string;
   cover: string;
+  similarity: number | null;
 }
 
-export default function SearchGrid() {
+interface SearchGridProps {
+  query?: string;
+  file?: File | null;
+  pageSize?: number;
+}
+
+export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridProps) {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const pageSize = 12;
-
   useEffect(() => {
+    const controller = new AbortController();
     async function fetchBooks() {
+      setLoading(true);
+      setError(null);
       try {
-        const res = await fetch("http://localhost:8000/books");
-        if (!res.ok) throw new Error("Failed to fetch books");
+        const url = query && query.trim()
+          ? `http://localhost:8000/search/title?title=${encodeURIComponent(query.trim())}`
+          : (file 
+            ? 'http://localhost:8000/search/image?top_k=8'
+            : 'http://localhost:8000/books'
+            );
+        const formData = new FormData();
+        if (file instanceof File) {
+          formData.append("file", file, file.name);
+        }
+
+        const res = (file)
+          ? await fetch(url, { signal: controller.signal, method: "POST", body: formData })
+          : await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`Failed to fetch (${res.status})`);
+        
         const data = await res.json();
-        setBooks(data.books || []);
+        // backend returns { books: [...] } for /books and likely { books: [...] } for search
+
+        const normalized: Book[] = (data.books || []).map((b: any) => ({
+          id: b.id,
+          title: b.title,
+          cover: b.cover,
+          similarity: file ? (typeof b.similarity === "number" ? b.similarity : 0) : null,
+        }));
+        setBooks(normalized);
       } catch (err) {
+        if ((err as any).name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Unknown error");
+        setBooks([]);
       } finally {
         setLoading(false);
       }
     }
-    fetchBooks();
-  }, []);
 
-  //DELET AJA
-  // Reset ke halaman pertama kalau jumlah buku berubah (misal: data baru)
+    fetchBooks();
+    return () => controller.abort();
+  }, [query]);
+
+  // reset to page 1 when data or query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [books.length]);
+  }, [books.length, query]);
 
-  const totalPages = Math.ceil(books.length / pageSize) || 1;
+  const totalPages = Math.max(1, Math.ceil(books.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const currentBooks = books.slice(startIndex, startIndex + pageSize);
 
@@ -82,8 +115,22 @@ export default function SearchGrid() {
     <section className="container mx-auto px-4 py-8">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
         {currentBooks.map((b) => (
-          <BookCard key={b.id} id={b.id} title={b.title} cover={b.cover} />
+          <div key={b.id} className="relative">
+            <BookCard id={b.id} title={b.title} cover={b.cover} />
+            {/* show badge for every card when a file is provided.
+                Use the returned similarity if present, otherwise a placeholder */}
+            {file && (
+              <div className="absolute top-3 right-3 bg-purple-600/90 backdrop-blur-sm px-3 py-1 rounded-full">
+                <span className="text-white text-sm font-semibold">
+                  {typeof b.similarity === "number"
+                    ? `${(b.similarity * 100).toFixed(1)}% match`
+                    : "—"}
+                </span>
+              </div>
+            )}
+          </div>
         ))}
+        
       </div>
 
       {/* Pagination */}
