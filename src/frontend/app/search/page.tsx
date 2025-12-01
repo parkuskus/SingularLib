@@ -7,6 +7,7 @@ import { BookCard } from "@/components/BookCard";
 import { Search as SearchIcon, Upload, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
+import SearchGrid from "@/components/SearchGrid";
 
 interface SearchResult {
   id: string;
@@ -50,17 +51,6 @@ export default function Search() {
     setImageLoading(true);
     setImageSearched(true);
     try {
-      const formData = new FormData();
-      formData.append("file", uploadedFile);
-
-      const res = await fetch("http://localhost:8000/search/image?top_k=8", {
-        method: "POST",
-        body: formData,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setImageResults(data.results || []);
-      }
     } catch (err) {
       console.error("Image search failed:", err);
       setImageResults([]);
@@ -75,15 +65,6 @@ export default function Search() {
     setLoading(true);
     setSearched(true);
     try {
-      const res = await fetch(
-        `http://localhost:8000/search/title?title=${encodeURIComponent(
-          searchQuery.trim()
-        )}`
-      );
-      if (res.ok) {
-        const data = await res.json();
-        setResults(data.books || []);
-      }
     } catch (err) {
       console.error("Search failed:", err);
       setResults([]);
@@ -93,178 +74,143 @@ export default function Search() {
   };
 
   return (
-    <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1]">
+    <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
       <Navbar />
 
-      <div className="container mx-auto px-4 relative">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-hero bg-clip-text text-transparent">
-              Search Our Library
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Find books using text keywords or upload a book cover image for
-              similarity search
-            </p>
-          </div>
+      <div className="relative max-w-screen-2xl mx-auto text-center space-y-8 py-15">
+        <div className="text-center mb-12">
+          <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen bg-clip-text text-transparent">
+            Search Our Library
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Find books using text keywords or upload a book cover image for
+            similarity search
+          </p>
+        </div>
 
-          <Tabs defaultValue="text" className="w-full">
-            <TabsList className="w-full max-w-md mx-auto mb-8">
-              <TabsTrigger value="text">Text Search</TabsTrigger>
-              <TabsTrigger value="image">Image Search</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="text" className="w-full">
+          <TabsList className="w-full max-w-md mx-auto mb-8">
+            <TabsTrigger value="text">Text Search</TabsTrigger>
+            <TabsTrigger value="image">Image Search</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="text" className="space-y-8">
-              <Card className="p-6 glass-card">
+
+          <TabsContent value="text" className="space-y-8">
+            <div className="w-full px-10 sm:px-25">
+              <Card className="p-6 glass-card rounded-xl">
                 <div className="flex gap-2">
                   <Input
                     placeholder="Search by title, author, or keywords..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyPress={(e) => e.key === "Enter" && handleTextSearch()}
-                    className="text-base"
+                    className="text-base border-1 border-color-[#24203C] rounded-sm
+                    focus:outline-none focus:border-transparent
+                    focus-visible:ring-none focus-visible:ring-[#7C49FF]/70
+                    focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B091B]"
                   />
-                  <Button onClick={handleTextSearch}>
+                  <Button onClick={handleTextSearch} className="glow-btn">
                     <SearchIcon className="w-5 h-5" />
                   </Button>
                 </div>
               </Card>
+            </div>
 
-              {loading && (
-                <div className="text-center py-8">
-                  <p className="text-white text-lg">Searching...</p>
+            {loading && (
+              <div className="text-center py-8">
+                <p className="text-white text-lg">Searching...</p>
+              </div>
+            )}
+
+            {searched && !loading && (
+              <SearchGrid query={searchQuery}/>
+            )}
+          </TabsContent>
+
+          <TabsContent value="image" className="space-y-8">
+            <Card className="p-8 glass-card">
+              <div className="space-y-6">
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-2">
+                    Upload Book Cover
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Upload an image to find similar books based on cover
+                    similarity
+                  </p>
                 </div>
-              )}
 
-              {searched && !loading && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold">Search Results</h2>
-                    <p className="text-muted-foreground">
-                      {results.length} books found
-                    </p>
-                  </div>
-                  {results.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {results.map((book) => (
-                        <BookCard
-                          key={book.id}
-                          id={book.id}
-                          title={book.title}
-                          cover={book.cover || undefined}
-                        />
-                      ))}
+                {!uploadedImage ? (
+                  <label className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors border-border">
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      <Upload className="w-12 h-12 mb-4 text-muted-foreground" />
+                      <p className="mb-2 text-sm text-muted-foreground">
+                        <span className="font-semibold">Click to upload</span>{" "}
+                        or drag and drop
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        PNG, JPG or WEBP (MAX. 10MB)
+                      </p>
                     </div>
-                  ) : (
-                    <p className="text-center text-muted-foreground py-8">
-                      No books found matching your search.
-                    </p>
-                  )}
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="image" className="space-y-8">
-              <Card className="p-8 glass-card">
-                <div className="space-y-6">
-                  <div className="text-center">
-                    <h3 className="text-xl font-semibold mb-2">
-                      Upload Book Cover
-                    </h3>
-                    <p className="text-muted-foreground">
-                      Upload an image to find similar books based on cover
-                      similarity
-                    </p>
-                  </div>
-
-                  {!uploadedImage ? (
-                    <label className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors border-border">
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-12 h-12 mb-4 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground">
-                          <span className="font-semibold">Click to upload</span>{" "}
-                          or drag and drop
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          PNG, JPG or WEBP (MAX. 10MB)
-                        </p>
-                      </div>
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handleImageUpload}
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                    />
+                  </label>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="relative max-w-xs mx-auto">
+                      <img
+                        src={uploadedImage}
+                        alt="Uploaded cover"
+                        className="w-full rounded-lg shadow-card"
                       />
-                    </label>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="relative max-w-xs mx-auto">
-                        <img
-                          src={uploadedImage}
-                          alt="Uploaded cover"
-                          className="w-full rounded-lg shadow-card"
-                        />
-                        <Button
-                          size="icon"
-                          className="absolute top-2 right-2"
-                          onClick={() => {
-                            setUploadedImage(null);
-                            setUploadedFile(null);
-                            setImageSearched(false);
-                            setImageResults([]);
-                          }}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
                       <Button
-                        className="w-full"
-                        onClick={handleImageSearch}
-                        disabled={imageLoading}
+                        size="icon"
+                        className="absolute top-2 right-2"
+                        onClick={() => {
+                          setUploadedImage(null);
+                          setUploadedFile(null);
+                          setImageSearched(false);
+                          setImageResults([]);
+                        }}
                       >
-                        {imageLoading ? "Searching..." : "Find Similar Books"}
+                        <X className="w-4 h-4" />
                       </Button>
                     </div>
-                  )}
-                </div>
-              </Card>
-
-              {imageSearched && uploadedImage && !imageLoading && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold">Similar Books</h2>
-                    <p className="text-muted-foreground">
-                      Sorted by similarity
-                    </p>
+                    <Button
+                      className="w-full"
+                      onClick={handleImageSearch}
+                      disabled={imageLoading}
+                    >
+                      {imageLoading ? "Searching..." : "Find Similar Books"}
+                    </Button>
                   </div>
-                  {imageResults.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {imageResults.map((book) => (
-                        <div key={book.book_id} className="relative">
-                          <BookCard
-                            id={book.book_id}
-                            title={book.title}
-                            cover={book.cover || undefined}
-                          />
-                          {/* Similarity Badge */}
-                          <div className="absolute top-3 right-3 bg-purple-600/90 backdrop-blur-sm px-3 py-1 rounded-full">
-                            <span className="text-white text-sm font-semibold">
-                              {(book.similarity * 100).toFixed(1)}% match
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-center text-muted-foreground py-8">
-                      No similar books found.
-                    </p>
-                  )}
+                )}
+              </div>
+            </Card>
+
+            {imageSearched && uploadedImage && !imageLoading && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-semibold">Similar Books</h2>
+                  <p className="text-muted-foreground">
+                    Sorted by similarity
+                  </p>
                 </div>
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
+                {imageResults.length > 0 ? (
+                  <SearchGrid file={uploadedFile}/>
+                ) : (
+                  <p className="text-center text-muted-foreground py-8">
+                    No similar books found.
+                  </p>
+                )}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </main>
   );
