@@ -24,7 +24,6 @@ interface ImageSearchResult {
 
 export default function Search() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -32,6 +31,7 @@ export default function Search() {
   const [imageSearched, setImageSearched] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -174,7 +174,6 @@ export default function Search() {
                           setUploadedImage(null);
                           setUploadedFile(null);
                           setImageSearched(false);
-                          setImageResults([]);
                         }}
                       >
                         <X className="w-4 h-4" />
@@ -192,21 +191,14 @@ export default function Search() {
               </div>
             </Card>
 
-            {imageSearched && uploadedImage && !imageLoading && (
+            {/* Show SearchGrid when imageSearched is true and we have a file */}
+            {imageSearched && uploadedFile && !imageLoading && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-semibold">Similar Books</h2>
-                  <p className="text-muted-foreground">
-                    Sorted by similarity
-                  </p>
+                  <p className="text-muted-foreground">Sorted by similarity</p>
                 </div>
-                {imageResults.length > 0 ? (
-                  <SearchGrid file={uploadedFile}/>
-                ) : (
-                  <p className="text-center text-muted-foreground py-8">
-                    No similar books found.
-                  </p>
-                )}
+                <SearchGrid file={uploadedFile} />
               </div>
             )}
           </TabsContent>
