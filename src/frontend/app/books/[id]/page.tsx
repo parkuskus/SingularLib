@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, X } from "lucide-react";
 import { BookCard } from "@/components/BookCard";
 import Navbar from "@/components/Navbar";
+import Link from "next/link";
 
 interface Book {
   id: string;
@@ -73,20 +74,20 @@ const BookPreviewPage = () => {
   }, [bookId]);
 
   const handleViewContent = async () => {
-    if (fullContent) {
-      setShowContent(true);
-      return;
-    }
+    // if (fullContent) {
+    //   setShowContent(true);
+    //   return;
+    // }
     setLoadingContent(true);
     try {
-      const res = await fetch(`http://localhost:8000/books/${bookId}/content`);
-      if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status}: ${txt || res.statusText}`);
-      }
-      const data = await res.json();
-      setFullContent(data.content || "");
-      setShowContent(true);
+      // const res = await fetch(`http://localhost:8000/books/${bookId}/content`);
+      // if (!res.ok) {
+      //   const txt = await res.text().catch(() => "");
+      //   throw new Error(`HTTP ${res.status}: ${txt || res.statusText}`);
+      // }
+      // const data = await res.json();
+      // setFullContent(data.content || "");
+      // setShowContent(true);
     } catch (err) {
       console.error("Failed to fetch content:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch content");
@@ -127,7 +128,7 @@ const BookPreviewPage = () => {
         {/* Main Card */}
         <Card className="glass-card mb-12">
           <CardContent className="p-6 md:p-8">
-            <div className="grid md:grid-cols-[300px_1fr] gap-8 md:items-start">
+            <div className="grid md:grid-cols-[300px_1fr] gap-8">
               <div className="aspect-[2/3] overflow-hidden rounded-lg shadow-card">
                 <img
                   src={book.cover}
@@ -136,7 +137,8 @@ const BookPreviewPage = () => {
                 />
               </div>
 
-              <div className="space-y-4">
+              {/* Content - vertically centered */}
+              <div className="flex flex-col justify-center space-y-4">
                 <div>
                   <h1 className="text-3xl md:text-4xl font-bold mb-2">
                     {book.title}
@@ -150,14 +152,17 @@ const BookPreviewPage = () => {
                   </p>
                 </div>
 
-                <Button
-                  className="shadow-glow"
-                  onClick={handleViewContent}
-                  disabled={loadingContent}
-                >
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {loadingContent ? "Loading..." : "View Book's Content"}
-                </Button>
+                <Link
+                  href={`/books/${book.id}/content`}>
+                  <Button
+                    className="shadow-glow"
+                    onClick={handleViewContent}
+                    disabled={loadingContent}
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {loadingContent ? "Loading..." : "View Book's Content"}
+                  </Button>
+                </Link>
               </div>
             </div>
           </CardContent>
