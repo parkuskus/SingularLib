@@ -5,7 +5,7 @@ import { Search, Image, Sparkles } from "lucide-react";
 
 const page = () => {
   return (
-    <main className="relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1]">
+    <main className="relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
       <Navbar />
       <div className="relative max-w-4xl  mx-auto text-center space-y-8 py-20">
         <div className="absolute inset-0 -z-1 h-full w-full bg-linear-to-b from-[#3B007D] to-[#280068]"></div>
