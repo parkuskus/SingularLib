@@ -11,7 +11,7 @@ interface Book {
 }
 
 interface SearchGridProps {
-  query?: string;
+  query?: string | "";
   file?: File | null;
   pageSize?: number;
 }
@@ -25,6 +25,10 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
   useEffect(() => {
     const controller = new AbortController();
     async function fetchBooks() {
+      console.log("=== SearchGrid fetchBooks ===");
+      console.log("query:", query);
+      console.log("file:", file);
+      
       setLoading(true);
       setError(null);
       try {
@@ -34,26 +38,38 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
             ? 'http://localhost:8000/search/image?top_k=8'
             : 'http://localhost:8000/books'
             );
+        
+        console.log("Fetching URL:", url);
+        
         const formData = new FormData();
         if (file instanceof File) {
           formData.append("file", file, file.name);
+          console.log("FormData file appended:", file.name, file.type, file.size);
         }
 
         const res = (file)
           ? await fetch(url, { signal: controller.signal, method: "POST", body: formData })
           : await fetch(url, { signal: controller.signal });
+        
+        console.log("Response status:", res.status);
+        
         if (!res.ok) throw new Error(`Failed to fetch (${res.status})`);
         const data = await res.json();
-        // backend returns { books: [...] } for /books and likely { books: [...] } for search
 
-        const normalized: Book[] = (data.books || []).map((b: any) => ({
-          id: b.id,
+        const bookList = data.books || data.results || [];
+
+        const normalized: Book[] = bookList.map((b: any) => ({
+          id: b.id || b.book_id, 
           title: b.title,
           cover: b.cover,
           similarity: file ? (typeof b.similarity === "number" ? b.similarity : 0) : null,
         }));
+        
+        console.log("Normalized books:", normalized);
         setBooks(normalized);
       } catch (err) {
+        if ((err as any).name === "AbortError") return;
+        console.error("Fetch error:", err);
         if ((err as any).name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Unknown error");
         setBooks([]);
@@ -64,7 +80,7 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
 
     fetchBooks();
     return () => controller.abort();
-  }, [query]);
+  }, [query, file]);
 
   // reset to page 1 when data or query changes
   useEffect(() => {
