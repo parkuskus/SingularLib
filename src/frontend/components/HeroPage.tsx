@@ -65,7 +65,7 @@ export default function HeroPage() {
           <div className="mt-8 flex justify-center">
             <Link href="/search">
               <Button size="xl" className="group glow-btn">
-                Start Searching !
+                Start Reading !
               </Button>
             </Link>
           </div>
