@@ -31,7 +31,6 @@ export default function BookContent() {
       setError(null);
 
       try {
-        // Fetch book metadata
         const bookRes = await fetch(`http://localhost:8000/books/${id}`, {
           signal: controller.signal,
         });
@@ -41,7 +40,6 @@ export default function BookContent() {
         const bookData = await bookRes.json();
         setBook(bookData);
 
-        // Fetch book content (txt file)
         const contentRes = await fetch(
           `http://localhost:8000/books/${id}/content`,
           {
@@ -52,7 +50,6 @@ export default function BookContent() {
         if (!contentRes.ok)
           throw new Error(`Failed to fetch content (${contentRes.status})`);
 
-        // Check if response is JSON or plain text
         const contentType = contentRes.headers.get("content-type");
         let textContent: string;
 
@@ -63,7 +60,7 @@ export default function BookContent() {
           textContent = await contentRes.text();
         }
 
-        // Replace literal \n with actual newlines and \r with nothing
+        // handle \r meresahkan
         textContent = textContent
           .replace(/\\r\\n/g, "\n")
           .replace(/\\r/g, "")
@@ -121,9 +118,7 @@ export default function BookContent() {
     <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
       <Navbar />
 
-      {/* Container for card + floating button */}
       <div className="relative max-w-5xl mx-auto my-8 px-4">
-        {/* Floating Back Button - positioned relative to card container */}
         <Button
           variant="secondary"
           size="icon"
@@ -134,7 +129,6 @@ export default function BookContent() {
         </Button>
 
         <Card className="glass-card">
-          {/* Cropped Cover Banner */}
           {book.cover && (
             <div className="w-full h-24 md:h-32 overflow-hidden rounded-t-lg">
               <img
@@ -146,7 +140,7 @@ export default function BookContent() {
           )}
 
           <CardContent className="p-10 md:p-12">
-            {/* Book Title and Info */}
+            {/* Book Info */}
             <div className="mb-8 border-b border-border pb-6">
               <h1 className="text-2xl md:text-3xl font-bold mb-2">
                 {book.title}
@@ -157,7 +151,6 @@ export default function BookContent() {
               </p>
             </div>
 
-            {/* Book Content - preserves original text formatting */}
             <div className="prose prose-invert max-w-none">
               <pre className="text-foreground/90 leading-relaxed whitespace-pre-wrap font-sans text-base bg-transparent p-0 m-0">
                 {content || "No content available."}

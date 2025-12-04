@@ -1,9 +1,7 @@
 "use client";
 import Link from "next/link";
 import NavBar  from "@/components/Navbar";
-import * as React from "react";
 import FeaturedGrid from "@/components/FeaturedGrid";
-// import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 
 export default function HeroPage() {
@@ -48,7 +46,6 @@ export default function HeroPage() {
         </div>
       </section>
 
-      {/* Featured section moved outside hero so it appears only after scroll */}
       <section id="featured" className="relative flex flex-col py-16 bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
         <div className="max-w-4xl mx-auto text-center space-y-4">
           <h1 className="text-4xl md:text-4xl font-bold bg-gradient-hero bg-clip-text text-white">

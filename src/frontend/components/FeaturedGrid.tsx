@@ -1,5 +1,4 @@
 "use client";
-import * as React from "react";
 import { useState, useEffect } from "react";
 import BookCard from "@/components/BookCard";
 
@@ -19,7 +18,6 @@ export default function FeaturedGrid() {
         const res = await fetch("http://localhost:8000/books/");
         if (!res.ok) throw new Error("Failed to fetch");
         const data = await res.json();
-        // Show only first 6 books as featured
         setBooks((data.books || []).slice(0, 6));
       } catch (err) {
         console.error("Failed to fetch featured books:", err);

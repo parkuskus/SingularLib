@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BookOpen, Sun, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
 export default function Navbar() {
@@ -29,7 +29,7 @@ export default function Navbar() {
         shadow-md
       "
     >
-      {/* Left — Logo */}
+      {/* Logo */}
       <Link href="/" className="mx-2 flex items-center gap-2">
         <Image
           src="/logo1.png"
@@ -43,7 +43,7 @@ export default function Navbar() {
         </span>
       </Link>
 
-      {/* Desktop Menu */}
+      {/* Menu */}
       <div className="hidden md:flex items-center gap-4">
         {navLinks.map((link) => {
           const isActive =
@@ -66,7 +66,7 @@ export default function Navbar() {
         })}
       </div>
 
-      {/* Mobile Menu Button */}
+      {/* Mobile Menu */}
       <button
         className="md:hidden text-white"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -78,7 +78,7 @@ export default function Navbar() {
         )}
       </button>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Dropdown */}
       {mobileMenuOpen && (
         <div className="absolute top-16 left-0 w-full bg-[#1a1530ee] backdrop-blur-md md:hidden flex flex-col items-center gap-2 py-6 shadow-lg">
           {navLinks.map((link) => {

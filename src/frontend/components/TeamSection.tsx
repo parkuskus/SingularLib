@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import MemberCard from "@/components/MemberCard";
 
 export default function TeamSection() {

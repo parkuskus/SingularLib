@@ -39,7 +39,6 @@ const BookPreviewPage = () => {
 
     async function fetchData() {
       try {
-        // Fetch book detail
         const bookRes = await fetch(`http://localhost:8000/books/${bookId}`);
         if (!bookRes.ok) {
           const txt = await bookRes.text().catch(() => "");
@@ -55,7 +54,6 @@ const BookPreviewPage = () => {
         }
         setBook(bookData);
 
-        // Fetch recommendations (non-fatal)
         const recRes = await fetch(
           `http://localhost:8000/books/${bookId}/recommendations?top_k=4`
         );
@@ -117,7 +115,7 @@ const BookPreviewPage = () => {
       <Navbar />
 
       <div className="max-w-6xl mx-auto py-20 px-4">
-        {/* Main Card */}
+        {/* Main */}
         <Card className="glass-card mb-12">
           <CardContent className="p-6 md:p-8">
             <div className="grid md:grid-cols-[300px_1fr] gap-8">
@@ -129,7 +127,7 @@ const BookPreviewPage = () => {
                 />
               </div>
 
-              {/* Content - vertically centered */}
+              {/* Content */}
               <div className="flex flex-col justify-center space-y-4">
                 <div>
                   <h1 className="text-3xl md:text-4xl font-bold mb-2">

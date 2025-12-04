@@ -2,8 +2,6 @@ import Navbar from "@/components/Navbar";
 import SearchGrid from "@/components/SearchGrid";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import TeamSection from "@/components/TeamSection";
-import { Search, Image, Sparkles } from "lucide-react";
 
 const page = () => {
   return (

@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { BookCard } from "@/components/BookCard";
 import { Search as SearchIcon, Upload, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
@@ -227,7 +226,7 @@ export default function Search() {
                 </div>
               </Card>
 
-              {/* Show SearchGrid when imageSearched is true and we have a file */}
+              {/* SearchGrid */}
               {imageSearched && uploadedFile && !imageLoading && (
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
