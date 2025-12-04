@@ -1,5 +1,7 @@
 import Navbar from "@/components/Navbar";
 import SearchGrid from "@/components/SearchGrid";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import TeamSection from "@/components/TeamSection";
 import { Search, Image, Sparkles } from "lucide-react";
 
@@ -9,12 +11,22 @@ const page = () => {
       <Navbar />
       <div className="relative max-w-4xl  mx-auto text-center space-y-8 py-20">
         <div className="absolute inset-0 -z-1 h-full w-full bg-linear-to-b from-[#3B007D] to-[#280068]"></div>
-        <h1 className="text-5xl md:text-[60px] font-bold bg-gradient-hero bg-clip-text text-[#7552e6]">
+        <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen bg-clip-text text-transparent">
           Books Collection
         </h1>
-        <p className="text-xl z-1 md:text-2xl text-[#a5a1a1] max-w-200 mx-auto ">
+
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
           Look for any books in this vast collection.
         </p>
+
+        <Link href="/search">
+          <Button size="lg" className="group glow-btn">
+            Get Searching
+            <span className="transform group-hover:translate-x-1 transition">
+              →
+            </span>
+          </Button>
+        </Link>
       </div>
 
       <SearchGrid />

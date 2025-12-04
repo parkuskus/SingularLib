@@ -94,7 +94,6 @@ export default function Search() {
             <TabsTrigger value="image">Image Search</TabsTrigger>
           </TabsList>
 
-
           <TabsContent value="text" className="space-y-8">
             <div className="w-full px-10 sm:px-25">
               <Card className="p-6 glass-card rounded-xl">
@@ -122,85 +121,87 @@ export default function Search() {
               </div>
             )}
 
-            {searched && !loading && (
-              <SearchGrid query={searchQuery}/>
-            )}
+            {searched && !loading && <SearchGrid query={searchQuery} />}
           </TabsContent>
 
           <TabsContent value="image" className="space-y-8">
-            <Card className="p-8 glass-card">
-              <div className="space-y-6">
-                <div className="text-center">
-                  <h3 className="text-xl font-semibold mb-2">
-                    Upload Book Cover
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Upload an image to find similar books based on cover
-                    similarity
-                  </p>
-                </div>
+            <div className="w-full px-10 sm:px-25">
+              <Card className="p-8 glass-card">
+                <div className="space-y-6">
+                  <div className="text-center">
+                    <h3 className="text-xl font-semibold mb-2">
+                      Upload Book Cover
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Upload an image to find similar books based on cover
+                      similarity
+                    </p>
+                  </div>
 
-                {!uploadedImage ? (
-                  <label className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors border-border">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                      <Upload className="w-12 h-12 mb-4 text-muted-foreground" />
-                      <p className="mb-2 text-sm text-muted-foreground">
-                        <span className="font-semibold">Click to upload</span>{" "}
-                        or drag and drop
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        PNG, JPG or WEBP (MAX. 10MB)
-                      </p>
-                    </div>
-                    <input
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                    />
-                  </label>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="relative max-w-xs mx-auto">
-                      <img
-                        src={uploadedImage}
-                        alt="Uploaded cover"
-                        className="w-full rounded-lg shadow-card"
+                  {!uploadedImage ? (
+                    <label className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors border-border">
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <Upload className="w-12 h-12 mb-4 text-muted-foreground" />
+                        <p className="mb-2 text-sm text-muted-foreground">
+                          <span className="font-semibold">Click to upload</span>{" "}
+                          or drag and drop
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          PNG, JPG or WEBP (MAX. 10MB)
+                        </p>
+                      </div>
+                      <input
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleImageUpload}
                       />
+                    </label>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="relative max-w-xs mx-auto">
+                        <img
+                          src={uploadedImage}
+                          alt="Uploaded cover"
+                          className="w-full rounded-lg shadow-card"
+                        />
+                        <Button
+                          size="icon"
+                          className="absolute top-2 right-2"
+                          onClick={() => {
+                            setUploadedImage(null);
+                            setUploadedFile(null);
+                            setImageSearched(false);
+                          }}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
                       <Button
-                        size="icon"
-                        className="absolute top-2 right-2"
-                        onClick={() => {
-                          setUploadedImage(null);
-                          setUploadedFile(null);
-                          setImageSearched(false);
-                        }}
+                        className="w-full"
+                        onClick={handleImageSearch}
+                        disabled={imageLoading}
                       >
-                        <X className="w-4 h-4" />
+                        {imageLoading ? "Searching..." : "Find Similar Books"}
                       </Button>
                     </div>
-                    <Button
-                      className="w-full"
-                      onClick={handleImageSearch}
-                      disabled={imageLoading}
-                    >
-                      {imageLoading ? "Searching..." : "Find Similar Books"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </Card>
-
-            {/* Show SearchGrid when imageSearched is true and we have a file */}
-            {imageSearched && uploadedFile && !imageLoading && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold">Similar Books</h2>
-                  <p className="text-muted-foreground">Sorted by similarity</p>
+                  )}
                 </div>
-                <SearchGrid file={uploadedFile} />
-              </div>
-            )}
+              </Card>
+
+              {/* Show SearchGrid when imageSearched is true and we have a file */}
+              {imageSearched && uploadedFile && !imageLoading && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl font-semibold">Similar Books</h2>
+                    <p className="text-muted-foreground">
+                      Sorted by similarity
+                    </p>
+                  </div>
+                  <SearchGrid file={uploadedFile} />
+                </div>
+              )}
+            </div>
           </TabsContent>
         </Tabs>
       </div>

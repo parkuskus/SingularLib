@@ -16,11 +16,19 @@ interface SearchGridProps {
   pageSize?: number;
 }
 
-export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridProps) {
+export default function SearchGrid({
+  query,
+  file,
+  pageSize = 12,
+}: SearchGridProps) {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const fileKey = file
+    ? `${file.name}-${file.size}-${file.lastModified}`
+    : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,43 +36,58 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
       console.log("=== SearchGrid fetchBooks ===");
       console.log("query:", query);
       console.log("file:", file);
-      
+
       setLoading(true);
       setError(null);
       try {
-        const url = query && query.trim()
-          ? `http://localhost:8000/search/title?title=${encodeURIComponent(query.trim())}`
-          : (file 
-            ? 'http://localhost:8000/search/image?top_k=8'
-            : 'http://localhost:8000/books'
-            );
-        
+        const url =
+          query && query.trim()
+            ? `http://localhost:8000/search/title?title=${encodeURIComponent(
+                query.trim()
+              )}`
+            : file
+            ? "http://localhost:8000/search/image?top_k=12"
+            : "http://localhost:8000/books";
+
         console.log("Fetching URL:", url);
-        
+
         const formData = new FormData();
         if (file instanceof File) {
           formData.append("file", file, file.name);
-          console.log("FormData file appended:", file.name, file.type, file.size);
+          console.log(
+            "FormData file appended:",
+            file.name,
+            file.type,
+            file.size
+          );
         }
 
-        const res = (file)
-          ? await fetch(url, { signal: controller.signal, method: "POST", body: formData })
+        const res = file
+          ? await fetch(url, {
+              signal: controller.signal,
+              method: "POST",
+              body: formData,
+            })
           : await fetch(url, { signal: controller.signal });
-        
+
         console.log("Response status:", res.status);
-        
+
         if (!res.ok) throw new Error(`Failed to fetch (${res.status})`);
         const data = await res.json();
 
         const bookList = data.books || data.results || [];
 
         const normalized: Book[] = bookList.map((b: any) => ({
-          id: b.id || b.book_id, 
+          id: b.id || b.book_id,
           title: b.title,
           cover: b.cover,
-          similarity: file ? (typeof b.similarity === "number" ? b.similarity : 0) : null,
+          similarity: file
+            ? typeof b.similarity === "number"
+              ? b.similarity
+              : 0
+            : null,
         }));
-        
+
         console.log("Normalized books:", normalized);
         setBooks(normalized);
       } catch (err) {
@@ -80,9 +103,8 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
 
     fetchBooks();
     return () => controller.abort();
-  }, [query, file]);
+  }, [query, fileKey]);
 
-  // reset to page 1 when data or query changes
   useEffect(() => {
     setCurrentPage(1);
   }, [books.length, query]);
@@ -132,8 +154,6 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
         {currentBooks.map((b) => (
           <div key={b.id} className="relative">
             <BookCard id={b.id} title={b.title} cover={b.cover} />
-            {/* show badge for every card when a file is provided.
-                Use the returned similarity if present, otherwise a placeholder */}
             {file && (
               <div className="absolute top-3 right-3 bg-purple-600/90 backdrop-blur-sm px-3 py-1 rounded-full">
                 <span className="text-white text-sm font-semibold">
@@ -145,7 +165,6 @@ export default function SearchGrid({ query, file, pageSize = 12 }: SearchGridPro
             )}
           </div>
         ))}
-        
       </div>
 
       {/* Pagination */}

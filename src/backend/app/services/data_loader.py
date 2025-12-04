@@ -106,7 +106,7 @@ def init_data_loader():
     """
     global _data_loader_instance
     if _data_loader_instance is not None:
-        return _data_loader_instance
+        return
 
     # Cari folder /data di root project
     base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
@@ -117,7 +117,6 @@ def init_data_loader():
     dl.load_documents()
 
     _data_loader_instance = dl
-    return dl
 
 
 def get_data_loader():

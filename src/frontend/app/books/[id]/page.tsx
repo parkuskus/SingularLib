@@ -43,7 +43,9 @@ const BookPreviewPage = () => {
         const bookRes = await fetch(`http://localhost:8000/books/${bookId}`);
         if (!bookRes.ok) {
           const txt = await bookRes.text().catch(() => "");
-          throw new Error(`HTTP ${bookRes.status}: ${txt || bookRes.statusText}`);
+          throw new Error(
+            `HTTP ${bookRes.status}: ${txt || bookRes.statusText}`
+          );
         }
         const bookData = await bookRes.json();
 
@@ -62,7 +64,9 @@ const BookPreviewPage = () => {
           setSimilarBooks(recData.results || []);
         } else {
           const txt = await recRes.text().catch(() => "");
-          console.warn(`Recommendations fetch failed: HTTP ${recRes.status}: ${txt}`);
+          console.warn(
+            `Recommendations fetch failed: HTTP ${recRes.status}: ${txt}`
+          );
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unknown error");
@@ -152,10 +156,9 @@ const BookPreviewPage = () => {
                   </p>
                 </div>
 
-                <Link
-                  href={`/books/${book.id}/content`}>
+                <Link href={`/books/${book.id}/content`}>
                   <Button
-                    className="shadow-glow"
+                    className="glow-btn "
                     onClick={handleViewContent}
                     disabled={loadingContent}
                   >

@@ -43,7 +43,7 @@ export const BookCard: React.FC<BookCardProps> = ({
               <Button
                 size="lg"
                 variant="default"
-                className="w-full justify-center"
+                className="w-full justify-center glow-btn glow-btn-soft"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"

@@ -1,10 +1,11 @@
 # Getter untuk image_search_engine agar akses selalu konsisten
 from app.services.image_processor import ImageSearchEngine, normalize_data
-from app.services.image_loader import preprocess_image_from_path, extract_features_from_path
+from app.services.image_loader import preprocess_and_extract_features
 from app.services.svd_utils import compute_pca_from_images, compute_dataset_coefficients
 import os
 import json
 import numpy as np
+import time
 
 # Global instance (biar cuma 1x initialize)
 image_search_engine: ImageSearchEngine | None = None
@@ -37,6 +38,7 @@ def _build_image_index_if_needed():
     if not os.path.isdir(covers_dir):
         raise FileNotFoundError(f"Covers directory not found: {covers_dir}")
 
+    start_time = time.time()
     image_vectors = []
     hashes = []
     meta = []
@@ -49,8 +51,7 @@ def _build_image_index_if_needed():
         if ext not in {".jpg", ".jpeg", ".png", ".bmp", ".webp"}:
             continue
 
-        img_vector = preprocess_image_from_path(path, to_gray=True)
-        feats = extract_features_from_path(path)
+        img_vector, feats = preprocess_and_extract_features(path, to_gray=True)
         dh = int(feats["dhash"])
 
         image_vectors.append(img_vector)
@@ -70,7 +71,6 @@ def _build_image_index_if_needed():
 
     X = np.column_stack(normalized_vectors).astype(np.float32)
     mean_vector_arr = np.array(mean_vector, dtype=np.float32).reshape(-1, 1)
-
     image_hashes = np.array(hashes, dtype=np.uint64)
 
     np.save(image_matrix_path, X)
@@ -78,6 +78,9 @@ def _build_image_index_if_needed():
     np.save(image_hashes_path, image_hashes)
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    elapsed = time.time() - start_time
+    print(f"Built image index: {len(image_vectors)} images ({elapsed:.1f}s)")
 
 
 def _compute_pca_if_needed(k: int = 100):
@@ -96,18 +99,16 @@ def _compute_pca_if_needed(k: int = 100):
             "Image index must be built before computing PCA."
         )
 
+    start_time = time.time()
     X = np.load(image_matrix_path)
-
-    Uk, eigenvalues, singular_values = compute_pca_from_images(X, k=k, max_iter=1000, tol=1e-8)
+    Uk = compute_pca_from_images(X, k=k, max_iter=1000, tol=1e-8)
     C = compute_dataset_coefficients(X, Uk)
 
-    eigenvalues_path = os.path.join(cache_dir, "eigenvalues.npy")
-    singular_values_path = os.path.join(cache_dir, "singular_values.npy")
-
     np.save(uk_path, Uk.astype(np.float32))
-    np.save(eigenvalues_path, eigenvalues.astype(np.float32))
-    np.save(singular_values_path, singular_values.astype(np.float32))
     np.save(coeff_path, C.astype(np.float32))
+
+    elapsed = time.time() - start_time
+    print(f"Computed PCA: k={k} ({elapsed:.1f}s)")
 
 
 def init_image_processor():
@@ -119,17 +120,13 @@ def init_image_processor():
     global image_search_engine
 
     if image_search_engine is not None:
-        return image_search_engine
+        return
 
     _build_image_index_if_needed()
     _compute_pca_if_needed()
 
-    print("\n====== Initializing IMAGE SEARCH ENGINE ======")
     image_search_engine = ImageSearchEngine()
     image_search_engine.load()
-    print("====== Image Search Engine Ready ======\n")
-
-    return image_search_engine
 
 
 def get_image_processor():

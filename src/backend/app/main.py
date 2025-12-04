@@ -1,4 +1,5 @@
 import os
+import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -36,65 +37,44 @@ app.add_middleware(
 
 @app.on_event("startup")
 def startup_event():
-    print("🔵 Initializing DataLoader...")
+    total_start = time.time()
+    print("\n" + "=" * 80)
+    print("BACKEND INITIALIZATION STARTING")
+    print("=" * 80)
+
+    # Data Loader
+    print("\n[1/3] Initializing Data Loader...")
+    data_start = time.time()
     init_data_loader()
-    print("🟢 Initializing TextProcessor...")
+    data_elapsed = time.time() - data_start
+    print(f"[OK] Data Loader initialized in {data_elapsed:.2f}s")
+
+    # Text Processor
+    print("\n[2/3] Initializing Text Processor...")
+    text_start = time.time()
     init_text_processor()
-    print("🟡 Initializing ImageProcessor...")
-    # Ensure image cache exists, if missing, build index and compute PCA automatically
-    try:
-        from pathlib import Path
-        import subprocess
-        import sys
+    text_elapsed = time.time() - text_start
+    print(f"[OK] Text Processor initialized in {text_elapsed:.2f}s ({text_elapsed/60:.2f} min)")
 
-        # repo root (up 4 levels from this file: app -> backend -> src -> repo)
-        repo_root = Path(__file__).resolve().parents[3]
-        backend_cache = Path(repo_root) / "src" / "backend" / "app_cache"
+    # Image Processor
+    print("\n[3/3] Initializing Image Processor...")
+    image_start = time.time()
+    init_image_processor()
+    image_elapsed = time.time() - image_start
+    print(f"[OK] Image Processor initialized in {image_elapsed:.2f}s")
 
-        required_files = [
-            backend_cache / "image_matrix.npy",
-            backend_cache / "mean_vector.npy",
-            backend_cache / "image_meta.json",
-            backend_cache / "coefficient_matrix.npy",
-            backend_cache / "Uk.npy",
-        ]
-
-        missing = [p for p in required_files if not p.exists()]
-        if missing:
-            print("   Image cache missing, generating image index and PCA:")
-            try:
-                build_script = repo_root / "scripts" / "build_image_index.py"
-                pca_script = repo_root / "scripts" / "compute_pca.py"
-
-                if build_script.exists():
-                    print(f"   Running: {build_script}")
-                    subprocess.run([sys.executable, str(build_script)], check=True)
-                else:
-                    print(f"   Warning: {build_script} not found; cannot build image index.")
-
-                if pca_script.exists():
-                    print(f"   Running: {pca_script}")
-                    subprocess.run([sys.executable, str(pca_script)], check=True)
-                else:
-                    print(f"   Warning: {pca_script} not found; cannot compute PCA.")
-            except subprocess.CalledProcessError as ex:
-                print(f"   Error while generating image cache: {ex}")
-
-        # Try to initialize image processor (may still fail if something else is wrong)
-        try:
-            init_image_processor()
-        except Exception as e:
-            print(f"⚠️  Warning: Image processor initialization failed: {e}")
-            print("   Image search will not be available.")
-    except Exception as e:
-        # Fallback: if any unexpected error occurs while trying to auto-generate cache
-        print(f"⚠️  Warning while preparing image cache: {e}")
-        try:
-            init_image_processor()
-        except Exception as ie:
-            print(f"⚠️  Warning: Image processor initialization failed: {ie}")
-            print("   Image search will not be available.")
-    print("✅ Backend is ready!")
+    # Total Summary
+    total_elapsed = time.time() - total_start
+    print("\n" + "=" * 80)
+    print("BACKEND INITIALIZATION SUMMARY")
+    print("=" * 80)
+    print(f"  Data Loader:      {data_elapsed:>8.2f}s")
+    print(f"  Text Processor:   {text_elapsed:>8.2f}s ({text_elapsed/60:>6.2f} min)")
+    print(f"  Image Processor:  {image_elapsed:>8.2f}s")
+    print("-" * 80)
+    print(f"  TOTAL TIME:       {total_elapsed:>8.2f}s ({total_elapsed/60:>6.2f} min)")
+    print("=" * 80)
+    print("[READY] Backend ready!\n")
 
 
 # ========================================

@@ -17,7 +17,7 @@ interface Book {
 export default function BookContent() {
   const { id } = useParams();
   const router = useRouter();
-  
+
   const [book, setBook] = useState<Book | null>(null);
   const [content, setContent] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -25,47 +25,51 @@ export default function BookContent() {
 
   useEffect(() => {
     const controller = new AbortController();
-    
+
     async function fetchBookData() {
       setLoading(true);
       setError(null);
-      
+
       try {
         // Fetch book metadata
         const bookRes = await fetch(`http://localhost:8000/books/${id}`, {
           signal: controller.signal,
         });
-        
-        if (!bookRes.ok) throw new Error(`Failed to fetch book (${bookRes.status})`);
+
+        if (!bookRes.ok)
+          throw new Error(`Failed to fetch book (${bookRes.status})`);
         const bookData = await bookRes.json();
         setBook(bookData);
 
         // Fetch book content (txt file)
-        const contentRes = await fetch(`http://localhost:8000/books/${id}/content`, {
-          signal: controller.signal,
-        });
-        
-        if (!contentRes.ok) throw new Error(`Failed to fetch content (${contentRes.status})`);
-        
+        const contentRes = await fetch(
+          `http://localhost:8000/books/${id}/content`,
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (!contentRes.ok)
+          throw new Error(`Failed to fetch content (${contentRes.status})`);
+
         // Check if response is JSON or plain text
         const contentType = contentRes.headers.get("content-type");
         let textContent: string;
-        
+
         if (contentType?.includes("application/json")) {
           const jsonData = await contentRes.json();
           textContent = jsonData.content || jsonData.text || "";
         } else {
           textContent = await contentRes.text();
         }
-        
+
         // Replace literal \n with actual newlines and \r with nothing
         textContent = textContent
           .replace(/\\r\\n/g, "\n")
           .replace(/\\r/g, "")
           .replace(/\\n/g, "\n");
-        
+
         setContent(textContent);
-        
       } catch (err) {
         if ((err as any).name === "AbortError") return;
         console.error("Fetch error:", err);
@@ -116,14 +120,14 @@ export default function BookContent() {
   return (
     <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
       <Navbar />
-      
+
       {/* Container for card + floating button */}
       <div className="relative max-w-5xl mx-auto my-8 px-4">
         {/* Floating Back Button - positioned relative to card container */}
         <Button
           variant="secondary"
           size="icon"
-          className="fixed top-24 left-[max(1rem,calc((100vw-64rem)/2-3rem))] z-40 rounded-full shadow-lg bg-card hover:bg-[#2a2540] border border-white/20"
+          className="glow-btn glow-btn-black glow-btn-soft fixed top-24 left-[max(1rem,calc((100vw-64rem)/2-3rem))] z-40 rounded-full shadow-lg bg-card hover:bg-[#2a2540] border border-white/20"
           onClick={handleGoBack}
         >
           <ArrowLeft className="w-4 h-4 text-white" />
@@ -144,7 +148,9 @@ export default function BookContent() {
           <CardContent className="p-10 md:p-12">
             {/* Book Title and Info */}
             <div className="mb-8 border-b border-border pb-6">
-              <h1 className="text-2xl md:text-3xl font-bold mb-2">{book.title}</h1>
+              <h1 className="text-2xl md:text-3xl font-bold mb-2">
+                {book.title}
+              </h1>
               <p className="text-muted-foreground">
                 {book.author}
                 {book.year && ` • ${book.year}`}
@@ -156,19 +162,6 @@ export default function BookContent() {
               <pre className="text-foreground/90 leading-relaxed whitespace-pre-wrap font-sans text-base bg-transparent p-0 m-0">
                 {content || "No content available."}
               </pre>
-            </div>
-
-            {/* Close Book Button */}
-            <div className="mt-12 flex justify-center">
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={handleGoBack}
-                className="gap-2"
-              >
-                <X className="w-4 h-4" />
-                Close Book
-              </Button>
             </div>
           </CardContent>
         </Card>
