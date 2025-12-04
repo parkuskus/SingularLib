@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { BookOpen, Sun, Menu, X } from "lucide-react";
 import { useState } from "react";
@@ -29,23 +30,34 @@ export default function Navbar() {
       "
     >
       {/* Left — Logo */}
-      <div className="flex items-center gap-2">
-        <BookOpen className="w-6 h-6 text-indigo-400" />
+      <Link href="/" className="mx-2 flex items-center gap-2">
+        <Image
+          src="/logo1.png"
+          alt="SingularLib"
+          width={35}
+          height={35}
+          className="object-contain"
+        />
         <span className="px-3 text-lg font-semibold text-white">
-          EigenPustaka
+          SingularLib
         </span>
-      </div>
+      </Link>
 
       {/* Desktop Menu */}
-      <div className="hidden md:flex items-center gap-8">
+      <div className="hidden md:flex items-center gap-4">
         {navLinks.map((link) => {
-          const isActive = pathname === link.href;
+          const isActive =
+            link.href === "/"
+              ? pathname === "/"
+              : pathname.startsWith(link.href);
           return (
             <Link
               key={link.href}
               href={link.href}
-              className={`transition hover:text-indigo-300 ${
-                isActive ? "font-semibold text-white" : "text-gray-300"
+              className={`px-4 py-2 rounded-2xl transition ${
+                isActive
+                  ? "bg-[#24203C] font-semibold text-white"
+                  : "text-gray-300 hover:text-indigo-300 hover:bg-white/5"
               }`}
             >
               {link.label}
@@ -68,16 +80,21 @@ export default function Navbar() {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="absolute top-16 left-0 w-full bg-[#1a1530ee] backdrop-blur-md md:hidden flex flex-col items-center gap-4 py-6 shadow-lg">
+        <div className="absolute top-16 left-0 w-full bg-[#1a1530ee] backdrop-blur-md md:hidden flex flex-col items-center gap-2 py-6 shadow-lg">
           {navLinks.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive =
+              link.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`transition hover:text-indigo-300 ${
-                  isActive ? "font-semibold text-white" : "text-gray-300"
+                className={`px-4 py-2 rounded-xl transition ${
+                  isActive
+                    ? "bg-[#24203C] font-semibold text-white"
+                    : "text-gray-300 hover:text-indigo-300 hover:bg-white/5"
                 }`}
               >
                 {link.label}

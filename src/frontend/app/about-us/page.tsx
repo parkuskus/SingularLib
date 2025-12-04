@@ -9,7 +9,7 @@ const page = () => {
       <Navbar />
       <div className="relative max-w-4xl  mx-auto text-center space-y-8 py-20">
         <div className="absolute inset-0 -z-1 h-full w-full bg-linear-to-b from-[#3B007D] to-[#280068]"></div>
-        <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen bg-clip-text text-transparent">
+        <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen-animated bg-clip-text text-transparent">
           About EigenPustaka
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">

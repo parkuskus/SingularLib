@@ -7,11 +7,11 @@ import { Search, Image, Sparkles } from "lucide-react";
 
 const page = () => {
   return (
-    <main className="relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
+    <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
       <Navbar />
       <div className="relative max-w-4xl  mx-auto text-center space-y-8 py-20">
         <div className="absolute inset-0 -z-1 h-full w-full bg-linear-to-b from-[#3B007D] to-[#280068]"></div>
-        <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen bg-clip-text text-transparent">
+        <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen-animated bg-clip-text text-transparent">
           Books Collection
         </h1>
 
@@ -21,7 +21,7 @@ const page = () => {
 
         <Link href="/search">
           <Button size="lg" className="group glow-btn">
-            Get Searching
+            Start Searching
             <span className="transform group-hover:translate-x-1 transition">
               →
             </span>

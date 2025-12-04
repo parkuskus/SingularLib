@@ -17,11 +17,13 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        wave: "bg-gradient-to-r from-[#7a6cff] to-[#6a5af9] text-white hover:brightness-90 glow-btn animate-glow-wave",
       },
       size: {
         default: "h-10 px-4 py-2",
         sm: "h-9 rounded-md px-3",
         lg: "h-11 rounded-md px-8",
+        xl: "h-14 rounded-md px-10 text-xl text-font-bold ",
         icon: "h-10 w-10",
       },
     },

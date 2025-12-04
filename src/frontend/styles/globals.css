@@ -191,8 +191,50 @@
     background-image: linear-gradient(90deg, #6f54f0 0%, #b07bff 50%, #9a6bf5 100%);
   }
 
+  .bg-gradient-hero-animated {
+    background: linear-gradient(90deg, #6f54f0, #b07bff, #9a6bf5, #6f54f0);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-wave 4s ease-in-out infinite;
+  }
+
+  @keyframes gradient-wave {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
   .bg-gradient-gen {
     background-image: linear-gradient(45deg, #6f54f0 10%, #b07bff 90%, #9a6bf5 100%);
+  }
+
+  .bg-gradient-gen-animated {
+    background: linear-gradient(45deg, #6f54f0, #b07bff, #9a6bf5, #6f54f0);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-wave-diagonal 4s ease-in-out infinite;
+  }
+
+  @keyframes gradient-wave-diagonal {
+    0% {
+      background-position: 0% 0%;
+    }
+    50% {
+      background-position: 100% 100%;
+    }
+    100% {
+      background-position: 0% 0%;
+    }
   }
 
   .glow-btn {
@@ -254,9 +296,36 @@
   }
 
   .glow-btn-soft {
-    --glow-blur: 18px;
-    --glow-opacity: 0.2;
-    --glow-opacity-hover: 0.5;
+    --glow-blur: 14px;
+    --glow-opacity: 0.1;
+    --glow-opacity-hover: 0.2;
+  }
+
+  .glow-btn.animate-glow-wave::before {
+    animation: glow-wave 4s ease-in-out infinite;
+    animation-direction: alternate;
+    background-size: 200% 100%; /* allow sliding gradient */
+  }
+
+  @keyframes glow-wave {
+    0% {
+      transform: translateY(4px) translateX(-7%);
+      filter: blur(calc(var(--glow-blur) + 2px));
+      background-position: 0% 50%;
+      opacity: calc(var(--glow-opacity) * 0.9);
+    }
+    50% {
+      transform: translateY(0) translateX(7%);
+      filter: blur(var(--glow-blur));
+      background-position: 100% 50%;
+      opacity: var(--glow-opacity);
+    }
+    100% {
+      transform: translateY(4px) translateX(-7%);
+      filter: blur(calc(var(--glow-blur) + 2px));
+      background-position: 0% 50%;
+      opacity: calc(var(--glow-opacity) * 0.9);
+    }
   }
 
   /* reusable scrollbar util tanpa @apply/plugin */

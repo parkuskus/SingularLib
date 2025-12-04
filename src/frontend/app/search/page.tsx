@@ -32,16 +32,45 @@ export default function Search() {
   const [imageLoading, setImageLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setUploadedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setUploadedImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      processFile(file);
+    }
+  };
+
+  const processFile = (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    setUploadedFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setUploadedImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
     }
   };
 
@@ -78,8 +107,8 @@ export default function Search() {
       <Navbar />
 
       <div className="relative max-w-screen-2xl mx-auto text-center space-y-8 py-15">
-        <div className="text-center mb-12">
-          <h1 className="text-3xl md:text-[60px] font-bold bg-gradient-gen bg-clip-text text-transparent">
+        <div className="text-center mb-12 mx-10">
+          <h1 className="text-[50px] md:text-[60px] font-bold bg-gradient-gen-animated bg-clip-text text-transparent">
             Search Our Library
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -108,7 +137,7 @@ export default function Search() {
                     focus-visible:ring-none focus-visible:ring-[#7C49FF]/70
                     focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B091B]"
                   />
-                  <Button onClick={handleTextSearch} className="glow-btn">
+                  <Button onClick={handleTextSearch} variant="wave" className="group">
                     <SearchIcon className="w-5 h-5" />
                   </Button>
                 </div>
@@ -139,9 +168,18 @@ export default function Search() {
                   </div>
 
                   {!uploadedImage ? (
-                    <label className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors border-border">
+                    <label 
+                      className={`flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer transition-colors border-border ${
+                        isDragging 
+                          ? "bg-primary/20 border-primary" 
+                          : "hover:bg-muted/50"
+                      }`}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                    >
                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-12 h-12 mb-4 text-muted-foreground" />
+                        <Upload className={`w-12 h-12 mb-4 ${isDragging ? "text-primary" : "text-muted-foreground"}`} />
                         <p className="mb-2 text-sm text-muted-foreground">
                           <span className="font-semibold">Click to upload</span>{" "}
                           or drag and drop
