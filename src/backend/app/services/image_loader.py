@@ -3,7 +3,7 @@ from PIL import Image
 import io
 
 # TO USE ORIGINAL IMAGE SIZE: Change the line below to: IMG_SIZE = None
-IMG_SIZE = (16, 16)  # Fixed size: 64x64 pixels
+IMG_SIZE = (64, 64)
 
 
 def preprocess_image_from_path(path: str, to_gray: bool = True):
