@@ -14,7 +14,7 @@ export default function HeroPage() {
         <div className="flex-1 flex items-center justify-center">
           <div className="max-w-4xl text-center space-y-8 py-12">
             
-            <h1 className="text-[90px] md:text-[100px] font-bold bg-gradient-hero bg-clip-text text-transparent">
+            <h1 className="text-[90px] md:text-[100px] font-bold bg-gradient-hero-animated bg-clip-text text-transparent">
               SingularLib
             </h1>
             <p className="text-xl z-1 md:text-2xl text-[#a5a1a1] max-w-2xl mx-auto ">
