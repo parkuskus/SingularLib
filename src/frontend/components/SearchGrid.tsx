@@ -13,12 +13,14 @@ interface SearchGridProps {
   query?: string | "";
   file?: File | null;
   pageSize?: number;
+  searchType?: "image" | "lsa"; // NEW: tipe pencarian untuk file
 }
 
 export default function SearchGrid({
   query,
   file,
   pageSize = 12,
+  searchType,
 }: SearchGridProps) {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,8 +46,10 @@ export default function SearchGrid({
             ? `http://localhost:8000/search/title?title=${encodeURIComponent(
                 query.trim()
               )}`
-            : file
+            : file && searchType === "image"
             ? "http://localhost:8000/search/image?top_k=12"
+            : file && searchType === "lsa"
+            ? "http://localhost:8000/search/lsa"
             : "http://localhost:8000/books";
 
         console.log("Fetching URL:", url);
@@ -102,7 +106,7 @@ export default function SearchGrid({
 
     fetchBooks();
     return () => controller.abort();
-  }, [query, fileKey]);
+  }, [query, fileKey, searchType]);
 
   useEffect(() => {
     setCurrentPage(1);

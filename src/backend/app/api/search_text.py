@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, File, UploadFile
 from app.services.text_processor_initializer import get_text_processor
 from app.services.data_loader import get_data_loader
 
@@ -104,3 +104,84 @@ def search_title(
     page_items = matched_books[start:end]
 
     return {"total": total, "page": page, "per_page": per_page, "books": page_items}
+
+
+@router.post("/lsa")
+async def search_lsa_file(
+    file: UploadFile = File(...),
+    top_k: int = Query(12, ge=1, le=100, description="Number of top results to return"),
+):
+    """
+    Endpoint pencarian buku berdasarkan dokumen teks yang diunggah pengguna menggunakan LSA.
+    Input: file .txt
+    Output: buku-buku yang paling relevan berdasarkan algoritma LSA
+    
+    Contoh:
+        POST /search/lsa dengan file .txt
+    """
+    # Validasi file type
+    if not file.filename or not file.filename.endswith(".txt"):
+        raise HTTPException(
+            status_code=400, 
+            detail="Only .txt files are accepted. Please upload a valid text file."
+        )
+    
+    # Ambil instance text_processor
+    try:
+        text_processor = get_text_processor()
+    except Exception:
+        raise HTTPException(status_code=500, detail="Text processor not initialized.")
+    
+    # Ambil instance data_loader
+    try:
+        data_loader = get_data_loader()
+    except Exception:
+        raise HTTPException(status_code=500, detail="Data loader not initialized.")
+    
+    # Baca konten file
+    try:
+        content = await file.read()
+        text_content = content.decode("utf-8")
+    except UnicodeDecodeError:
+        # Coba dengan encoding lain
+        try:
+            text_content = content.decode("latin-1")
+        except Exception:
+            raise HTTPException(
+                status_code=400, 
+                detail="Unable to decode file. Please ensure it is a valid text file with UTF-8 or Latin-1 encoding."
+            )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Error reading file: {str(e)}")
+    
+    # Validasi konten tidak kosong
+    if not text_content.strip():
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    
+    # Jalankan pencarian LSA menggunakan konten file sebagai query
+    results = text_processor.search(text_content, top_k=top_k)
+    
+    # Format hasil + gabungkan metadata buku
+    enriched_results = []
+    for item in results:
+        book_id = item["book_id"]
+        info = data_loader.get_book(book_id)
+        
+        # Build proper cover URL
+        cover_url = None
+        if info and info.get("cover"):
+            cover_filename = os.path.basename(info["cover"])
+            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+        
+        enriched_results.append({
+            "book_id": book_id,
+            "similarity": item["similarity"],
+            "title": info["title"] if info else "Unknown",
+            "cover": cover_url,
+        })
+    
+    return {
+        "filename": file.filename,
+        "count": len(enriched_results),
+        "results": enriched_results
+    }
