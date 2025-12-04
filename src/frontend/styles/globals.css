@@ -197,7 +197,7 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: gradient-wave 4s ease-in-out infinite;
+    animation: gradient-wave 3s ease-in-out infinite;
   }
 
   @keyframes gradient-wave {
@@ -242,8 +242,8 @@
     --glow-color-mid: #9a6bf5;
     --glow-color-end: #b07bff;
     --glow-blur: 18px;
-    --glow-opacity: 0.7;
-    --glow-opacity-hover: 1;
+    --glow-opacity: 0.2;
+    --glow-opacity-hover: 0.3;
     
     position: relative;
     transition: transform .18s ease, box-shadow .18s ease;
@@ -302,9 +302,9 @@
   }
 
   .glow-btn.animate-glow-wave::before {
-    animation: glow-wave 4s ease-in-out infinite;
+    animation: glow-wave 3s ease-in-out infinite;
     animation-direction: alternate;
-    background-size: 200% 100%; /* allow sliding gradient */
+    background-size: 50% 50%; 
   }
 
   @keyframes glow-wave {

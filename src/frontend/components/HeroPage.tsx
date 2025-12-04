@@ -63,7 +63,7 @@ export default function HeroPage() {
         <div className="relative z-10">
           <FeaturedGrid />
           <div className="mt-8 flex justify-center">
-            <Link href="/search">
+            <Link href="/books">
               <Button size="xl" className="group glow-btn">
                 Start Exploring !
               </Button>

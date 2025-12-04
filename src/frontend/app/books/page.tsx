@@ -20,7 +20,7 @@ const page = () => {
         </p>
 
         <Link href="/search">
-          <Button size="lg" className="group glow-btn">
+          <Button variant="wave" size="lg" className="group glow-btn">
             Start Searching
             <span className="transform group-hover:translate-x-1 transition">
               →

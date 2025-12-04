@@ -78,20 +78,8 @@ const BookPreviewPage = () => {
   }, [bookId]);
 
   const handleViewContent = async () => {
-    // if (fullContent) {
-    //   setShowContent(true);
-    //   return;
-    // }
     setLoadingContent(true);
     try {
-      // const res = await fetch(`http://localhost:8000/books/${bookId}/content`);
-      // if (!res.ok) {
-      //   const txt = await res.text().catch(() => "");
-      //   throw new Error(`HTTP ${res.status}: ${txt || res.statusText}`);
-      // }
-      // const data = await res.json();
-      // setFullContent(data.content || "");
-      // setShowContent(true);
     } catch (err) {
       console.error("Failed to fetch content:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch content");
@@ -183,12 +171,21 @@ const BookPreviewPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {similarBooks.map((rec) => (
-                <BookCard
-                  key={rec.book_id}
-                  id={rec.book_id}
-                  title={rec.title}
-                  cover={rec.cover}
-                />
+                <div key={rec.book_id} className="relative">
+                  <BookCard
+                    key={rec.book_id}
+                    id={rec.book_id}
+                    title={rec.title}
+                    cover={rec.cover}
+                  />
+                  <div className="absolute top-3 right-3 bg-purple-600/90 backdrop-blur-sm px-3 py-1 rounded-full">
+                    <span className="text-white text-sm font-semibold">
+                      {typeof rec.similarity === "number"
+                        ? `${(rec.similarity * 100).toFixed(1)}% match`
+                        : "—"}
+                    </span>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
