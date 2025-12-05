@@ -56,7 +56,7 @@ const BookPreviewPage = () => {
         setBook(bookData);
 
         const recRes = await fetch(
-          API_ENDPOINTS.bookRecommendations(bookId, 4)
+          API_ENDPOINTS.bookRecommendations(bookId, 8)
         );
         if (recRes.ok) {
           const recData = await recRes.json();

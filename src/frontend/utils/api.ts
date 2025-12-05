@@ -4,13 +4,13 @@
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-// API Endpoints
+// API Endpoints (mixed trailing slashes based on backend behavior)
 export const API_ENDPOINTS = {
   // Books
-  books: `${API_BASE_URL}/books`,
+  books: `${API_BASE_URL}/books/`,
   book: (id: string) => `${API_BASE_URL}/books/${id}`,
   bookContent: (id: string) => `${API_BASE_URL}/books/${id}/content`,
-  bookRecommendations: (id: string, topK: number = 4) =>
+  bookRecommendations: (id: string, topK: number = 6) =>
     `${API_BASE_URL}/books/${id}/recommendations?top_k=${topK}`,
 
   // Search
