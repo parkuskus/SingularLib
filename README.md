@@ -1,6 +1,8 @@
 [![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/WQhgEYKW)
 # SingularLib (SingularLib)
-![SingularLib Logo](src/frontend/public/logo.png)
+<p align="center">
+  <img src="src/frontend/public/logo.png" alt="SingularLib Logo" width="220" />
+</p>
 
 ## Description
 SingularLib is a book search and exploration application that supports text-based search and image-similarity search for book covers. The frontend is built with Next.js / React and the backend uses FastAPI / Python. The backend includes text and image processing pipelines (PCA/SVD, k-NN indexing) designed for experiments in linear algebra and geometry.
