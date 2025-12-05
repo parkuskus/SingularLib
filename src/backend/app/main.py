@@ -1,4 +1,5 @@
 import os
+import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -21,9 +22,13 @@ app = FastAPI(
 # ========================================
 # CORS (biar bisa diakses FE Next.js)
 # ========================================
+# Get allowed origins from environment variable, default to localhost:3000
+cors_origins_env = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+cors_origins = [origin.strip() for origin in cors_origins_env.split(",")]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -36,17 +41,44 @@ app.add_middleware(
 
 @app.on_event("startup")
 def startup_event():
-    print("🔵 Initializing DataLoader...")
+    total_start = time.time()
+    print("\n" + "=" * 80)
+    print("BACKEND INITIALIZATION STARTING")
+    print("=" * 80)
+
+    # Data Loader
+    print("\n[1/3] Initializing Data Loader...")
+    data_start = time.time()
     init_data_loader()
-    print("🟢 Initializing TextProcessor...")
+    data_elapsed = time.time() - data_start
+    print(f"[OK] Data Loader initialized in {data_elapsed:.2f}s")
+
+    # Text Processor
+    print("\n[2/3] Initializing Text Processor...")
+    text_start = time.time()
     init_text_processor()
-    print("🟡 Initializing ImageProcessor...")
-    try:
-        init_image_processor()
-    except Exception as e:
-        print(f"⚠️  Warning: Image processor initialization failed: {e}")
-        print("   Image search will not be available.")
-    print("✅ Backend is ready!")
+    text_elapsed = time.time() - text_start
+    print(f"[OK] Text Processor initialized in {text_elapsed:.2f}s ({text_elapsed/60:.2f} min)")
+
+    # Image Processor
+    print("\n[3/3] Initializing Image Processor...")
+    image_start = time.time()
+    init_image_processor()
+    image_elapsed = time.time() - image_start
+    print(f"[OK] Image Processor initialized in {image_elapsed:.2f}s")
+
+    # Total Summary
+    total_elapsed = time.time() - total_start
+    print("\n" + "=" * 80)
+    print("BACKEND INITIALIZATION SUMMARY")
+    print("=" * 80)
+    print(f"  Data Loader:      {data_elapsed:>8.2f}s")
+    print(f"  Text Processor:   {text_elapsed:>8.2f}s ({text_elapsed/60:>6.2f} min)")
+    print(f"  Image Processor:  {image_elapsed:>8.2f}s")
+    print("-" * 80)
+    print(f"  TOTAL TIME:       {total_elapsed:>8.2f}s ({total_elapsed/60:>6.2f} min)")
+    print("=" * 80)
+    print("[READY] Backend ready!\n")
 
 
 # ========================================

@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "D.M.R Library",
-  description: "ASV",
+  title: "SingularLib",
+  description: "",
 };
 
 export default function RootLayout({

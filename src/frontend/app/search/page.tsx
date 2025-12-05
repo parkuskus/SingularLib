@@ -3,10 +3,10 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { BookCard } from "@/components/BookCard";
-import { Search as SearchIcon, Upload, X } from "lucide-react";
+import { Search as SearchIcon, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
+import SearchGrid from "@/components/SearchGrid";
 
 interface SearchResult {
   id: string;
@@ -23,50 +23,98 @@ interface ImageSearchResult {
 
 export default function Search() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [imageResults, setImageResults] = useState<ImageSearchResult[]>([]);
-  const [imageSearched, setImageSearched] = useState(false);
-  const [imageLoading, setImageLoading] = useState(false);
+  const [fileSearched, setFileSearched] = useState(false);
+  const [fileLoading, setFileLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [uploadedTextContent, setUploadedTextContent] = useState<string | null>(null);
+  const [fileType, setFileType] = useState<"image" | "text" | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      processFile(file);
+    }
+  };
+
+  const processFile = async (file: File) => {
+    // Reset states
+    setUploadedImage(null);
+    setUploadedTextContent(null);
+    setFileType(null);
+    
+    if (file.type.startsWith("image/")) {
+      // Process image file
+      setFileType("image");
       setUploadedFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         setUploadedImage(reader.result as string);
       };
       reader.readAsDataURL(file);
+    } else if (file.type === "text/plain" || file.name.endsWith(".txt")) {
+      // Process text file
+      setFileType("text");
+      setUploadedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setUploadedTextContent(reader.result as string);
+      };
+      reader.readAsText(file);
     }
   };
 
-  const handleImageSearch = async () => {
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
+    }
+  };
+
+  const handleFileSearch = async () => {
     if (!uploadedFile) return;
 
-    setImageLoading(true);
-    setImageSearched(true);
+    setFileLoading(true);
+    setFileSearched(true);
     try {
-      const formData = new FormData();
-      formData.append("file", uploadedFile);
-
-      const res = await fetch("http://localhost:8000/search/image?top_k=8", {
-        method: "POST",
-        body: formData,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setImageResults(data.results || []);
-      }
+      // TODO: Backend integration
+      // if fileType === "image" -> call image similarity endpoint
+      // if fileType === "text" -> call LSA search endpoint
     } catch (err) {
-      console.error("Image search failed:", err);
+      console.error("File search failed:", err);
       setImageResults([]);
     } finally {
-      setImageLoading(false);
+      setFileLoading(false);
     }
+  };
+
+  const clearUploadedFile = () => {
+    setUploadedImage(null);
+    setUploadedTextContent(null);
+    setUploadedFile(null);
+    setFileType(null);
+    setFileSearched(false);
   };
 
   const handleTextSearch = async () => {
@@ -75,15 +123,6 @@ export default function Search() {
     setLoading(true);
     setSearched(true);
     try {
-      const res = await fetch(
-        `http://localhost:8000/search/title?title=${encodeURIComponent(
-          searchQuery.trim()
-        )}`
-      );
-      if (res.ok) {
-        const data = await res.json();
-        setResults(data.books || []);
-      }
     } catch (err) {
       console.error("Search failed:", err);
       setResults([]);
@@ -93,178 +132,196 @@ export default function Search() {
   };
 
   return (
-    <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1]">
+    <main className="min-h-screen relative bg-linear-to-br from-[#4f44b2] via-[#000000] to-[#714ee1] bg-fixed bg-center bg-cover">
       <Navbar />
 
-      <div className="container mx-auto px-4 relative">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-hero bg-clip-text text-transparent">
-              Search Our Library
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Find books using text keywords or upload a book cover image for
-              similarity search
-            </p>
-          </div>
+      <div className="relative max-w-screen-2xl mx-auto text-center space-y-8 py-15">
+        <div className="text-center mb-12 mx-10">
+          <h1 className="text-[50px] md:text-[60px] font-bold bg-gradient-gen-animated bg-clip-text text-transparent">
+            Search Our Library
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Find books using text keywords or upload a file for
+            similarity search
+          </p>
+        </div>
 
-          <Tabs defaultValue="text" className="w-full">
-            <TabsList className="w-full max-w-md mx-auto mb-8">
-              <TabsTrigger value="text">Text Search</TabsTrigger>
-              <TabsTrigger value="image">Image Search</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="text" className="w-full">
+          <TabsList className="w-full max-w-md mx-auto mb-8">
+            <TabsTrigger value="text">Text Search</TabsTrigger>
+            <TabsTrigger value="file">File Search</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="text" className="space-y-8">
-              <Card className="p-6 glass-card">
+          <TabsContent value="text" className="space-y-8">
+            <div className="w-full px-10 sm:px-25">
+              <Card className="p-6 glass-card rounded-xl">
                 <div className="flex gap-2">
                   <Input
                     placeholder="Search by title, author, or keywords..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyPress={(e) => e.key === "Enter" && handleTextSearch()}
-                    className="text-base"
+                    className="text-base border-1 border-color-[#24203C] rounded-sm
+                    focus:outline-none focus:border-transparent
+                    focus-visible:ring-none focus-visible:ring-[#7C49FF]/70
+                    focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B091B]"
                   />
-                  <Button onClick={handleTextSearch}>
+                  <Button onClick={handleTextSearch} variant="wave" className="group">
                     <SearchIcon className="w-5 h-5" />
                   </Button>
                 </div>
               </Card>
+            </div>
 
-              {loading && (
-                <div className="text-center py-8">
-                  <p className="text-white text-lg">Searching...</p>
-                </div>
-              )}
+            {loading && (
+              <div className="text-center py-8">
+                <p className="text-white text-lg">Searching...</p>
+              </div>
+            )}
 
-              {searched && !loading && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold">Search Results</h2>
-                    <p className="text-muted-foreground">
-                      {results.length} books found
-                    </p>
-                  </div>
-                  {results.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {results.map((book) => (
-                        <BookCard
-                          key={book.id}
-                          id={book.id}
-                          title={book.title}
-                          cover={book.cover || undefined}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-center text-muted-foreground py-8">
-                      No books found matching your search.
-                    </p>
-                  )}
-                </div>
-              )}
-            </TabsContent>
+            {searched && !loading && <SearchGrid query={searchQuery} />}
+          </TabsContent>
 
-            <TabsContent value="image" className="space-y-8">
+          <TabsContent value="file" className="space-y-8">
+            <div className="w-full px-10 sm:px-25">
               <Card className="p-8 glass-card">
                 <div className="space-y-6">
                   <div className="text-center">
                     <h3 className="text-xl font-semibold mb-2">
-                      Upload Book Cover
+                      Upload File
                     </h3>
                     <p className="text-muted-foreground">
-                      Upload an image to find similar books based on cover
-                      similarity
+                      Upload an image to find similar book covers, or a .txt file to search by content using LSA
                     </p>
                   </div>
 
-                  {!uploadedImage ? (
-                    <label className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors border-border">
+                  {!uploadedFile ? (
+                    <label 
+                      className={`flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer transition-colors border-border ${
+                        isDragging 
+                          ? "bg-primary/20 border-primary" 
+                          : "hover:bg-muted/50"
+                      }`}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                    >
                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-12 h-12 mb-4 text-muted-foreground" />
+                        <Upload className={`w-12 h-12 mb-4 ${isDragging ? "text-primary" : "text-muted-foreground"}`} />
                         <p className="mb-2 text-sm text-muted-foreground">
                           <span className="font-semibold">Click to upload</span>{" "}
                           or drag and drop
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          PNG, JPG or WEBP (MAX. 10MB)
+                          Images (PNG, JPG, WEBP) or Text files (.txt)
                         </p>
                       </div>
                       <input
                         type="file"
                         className="hidden"
-                        accept="image/*"
-                        onChange={handleImageUpload}
+                        accept="image/*,.txt,text/plain"
+                        onChange={handleFileUpload}
                       />
                     </label>
                   ) : (
                     <div className="space-y-4">
-                      <div className="relative max-w-xs mx-auto">
-                        <img
-                          src={uploadedImage}
-                          alt="Uploaded cover"
-                          className="w-full rounded-lg shadow-card"
-                        />
-                        <Button
-                          size="icon"
-                          className="absolute top-2 right-2"
-                          onClick={() => {
-                            setUploadedImage(null);
-                            setUploadedFile(null);
-                            setImageSearched(false);
-                            setImageResults([]);
-                          }}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      {/* Image Preview */}
+                      {fileType === "image" && uploadedImage && (
+                        <div className="relative max-w-xs mx-auto">
+                          <img
+                            src={uploadedImage}
+                            alt="Uploaded cover"
+                            className="w-full rounded-lg shadow-card"
+                          />
+                          <Button
+                            size="icon"
+                            className="absolute top-2 right-2"
+                            onClick={clearUploadedFile}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                          <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-1 rounded flex items-center gap-1">
+                            <ImageIcon className="w-3 h-3" />
+                            <span className="text-xs">Image Search</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Text File Preview */}
+                      {fileType === "text" && uploadedTextContent && (
+                        <div className="flex gap-3 max-w-md mx-auto">
+                          <div className="flex-1 bg-muted/30 border border-border rounded-lg p-4 max-h-64 overflow-y-auto">
+                            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-border">
+                              <FileText className="w-5 h-5 text-primary" />
+                              <span className="font-medium text-sm">{uploadedFile.name}</span>
+                              <span className="text-xs text-muted-foreground ml-auto">
+                                {(uploadedFile.size / 1024).toFixed(1)} KB
+                              </span>
+                            </div>
+                            <p className="text-sm text-muted-foreground whitespace-pre-wrap line-clamp-10">
+                              {uploadedTextContent}
+                            </p>
+                            {uploadedTextContent.length > 500 && (
+                              <p className="text-xs text-muted-foreground mt-2 italic">
+                                ... (preview truncated)
+                              </p>
+                            )}
+                            <div className="mt-3 pt-2 border-t border-border">
+                              <div className="bg-black/70 px-2 py-1 rounded inline-flex items-center gap-1">
+                                <FileText className="w-3 h-3" />
+                                <span className="text-xs">LSA Search</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center">
+                            <Button
+                              size="icon"
+                              onClick={clearUploadedFile}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
                       <Button
                         className="w-full"
-                        onClick={handleImageSearch}
-                        disabled={imageLoading}
+                        onClick={handleFileSearch}
+                        disabled={fileLoading}
                       >
-                        {imageLoading ? "Searching..." : "Find Similar Books"}
+                        {fileLoading 
+                          ? "Searching..." 
+                          : fileType === "image" 
+                            ? "Find Similar Book Covers" 
+                            : "Find Related Books (LSA)"
+                        }
                       </Button>
                     </div>
                   )}
                 </div>
               </Card>
 
-              {imageSearched && uploadedImage && !imageLoading && (
-                <div className="space-y-6">
+              {/* SearchGrid */}
+              {fileSearched && uploadedFile && !fileLoading && (
+                <div className="space-y-6 mt-8">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold">Similar Books</h2>
+                    <h2 className="text-2xl font-semibold">
+                      {fileType === "image" ? "Similar Books" : "Related Books"}
+                    </h2>
                     <p className="text-muted-foreground">
-                      Sorted by similarity
+                      {fileType === "image" ? "Sorted by visual similarity" : "Sorted by content relevance (LSA)"}
                     </p>
                   </div>
-                  {imageResults.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {imageResults.map((book) => (
-                        <div key={book.book_id} className="relative">
-                          <BookCard
-                            id={book.book_id}
-                            title={book.title}
-                            cover={book.cover || undefined}
-                          />
-                          {/* Similarity Badge */}
-                          <div className="absolute top-3 right-3 bg-purple-600/90 backdrop-blur-sm px-3 py-1 rounded-full">
-                            <span className="text-white text-sm font-semibold">
-                              {(book.similarity * 100).toFixed(1)}% match
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-center text-muted-foreground py-8">
-                      No similar books found.
-                    </p>
-                  )}
+                  <SearchGrid 
+                    file={uploadedFile} 
+                    searchType={fileType === "image" ? "image" : "lsa"} 
+                  />
                 </div>
               )}
-            </TabsContent>
-          </Tabs>
-        </div>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </main>
   );

@@ -6,6 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, X } from "lucide-react";
 import { BookCard } from "@/components/BookCard";
 import Navbar from "@/components/Navbar";
+import Link from "next/link";
+import { API_ENDPOINTS } from "@/utils/api";
 
 interface Book {
   id: string;
@@ -38,9 +40,13 @@ const BookPreviewPage = () => {
 
     async function fetchData() {
       try {
-        // Fetch book detail
-        const bookRes = await fetch(`http://localhost:8000/books/${bookId}`);
-        if (!bookRes.ok) throw new Error("Failed to fetch book");
+        const bookRes = await fetch(API_ENDPOINTS.book(bookId));
+        if (!bookRes.ok) {
+          const txt = await bookRes.text().catch(() => "");
+          throw new Error(
+            `HTTP ${bookRes.status}: ${txt || bookRes.statusText}`
+          );
+        }
         const bookData = await bookRes.json();
 
         if (bookData.error) {
@@ -49,13 +55,17 @@ const BookPreviewPage = () => {
         }
         setBook(bookData);
 
-        // Fetch recommendations
         const recRes = await fetch(
-          `http://localhost:8000/books/${bookId}/recommendations?top_k=4`
+          API_ENDPOINTS.bookRecommendations(bookId, 4)
         );
         if (recRes.ok) {
           const recData = await recRes.json();
           setSimilarBooks(recData.results || []);
+        } else {
+          const txt = await recRes.text().catch(() => "");
+          console.warn(
+            `Recommendations fetch failed: HTTP ${recRes.status}: ${txt}`
+          );
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unknown error");
@@ -67,20 +77,11 @@ const BookPreviewPage = () => {
   }, [bookId]);
 
   const handleViewContent = async () => {
-    if (fullContent) {
-      setShowContent(true);
-      return;
-    }
     setLoadingContent(true);
     try {
-      const res = await fetch(`http://localhost:8000/books/${bookId}/content`);
-      if (res.ok) {
-        const data = await res.json();
-        setFullContent(data.content || "");
-        setShowContent(true);
-      }
     } catch (err) {
       console.error("Failed to fetch content:", err);
+      setError(err instanceof Error ? err.message : "Failed to fetch content");
     } finally {
       setLoadingContent(false);
     }
@@ -115,10 +116,10 @@ const BookPreviewPage = () => {
       <Navbar />
 
       <div className="max-w-6xl mx-auto py-20 px-4">
-        {/* Main Card */}
+        {/* Main */}
         <Card className="glass-card mb-12">
           <CardContent className="p-6 md:p-8">
-            <div className="grid md:grid-cols-[300px_1fr] gap-8 md:items-start">
+            <div className="grid md:grid-cols-[300px_1fr] gap-8">
               <div className="aspect-[2/3] overflow-hidden rounded-lg shadow-card">
                 <img
                   src={book.cover}
@@ -127,7 +128,8 @@ const BookPreviewPage = () => {
                 />
               </div>
 
-              <div className="space-y-4">
+              {/* Content */}
+              <div className="flex flex-col justify-center space-y-4">
                 <div>
                   <h1 className="text-3xl md:text-4xl font-bold mb-2">
                     {book.title}
@@ -141,14 +143,16 @@ const BookPreviewPage = () => {
                   </p>
                 </div>
 
-                <Button
-                  className="shadow-glow"
-                  onClick={handleViewContent}
-                  disabled={loadingContent}
-                >
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {loadingContent ? "Loading..." : "View Book's Content"}
-                </Button>
+                <Link href={`/books/${book.id}/content`}>
+                  <Button
+                    className="glow-btn "
+                    onClick={handleViewContent}
+                    disabled={loadingContent}
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {loadingContent ? "Loading..." : "View Book's Content"}
+                  </Button>
+                </Link>
               </div>
             </div>
           </CardContent>
@@ -166,12 +170,21 @@ const BookPreviewPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {similarBooks.map((rec) => (
-                <BookCard
-                  key={rec.book_id}
-                  id={rec.book_id}
-                  title={rec.title}
-                  cover={rec.cover}
-                />
+                <div key={rec.book_id} className="relative">
+                  <BookCard
+                    key={rec.book_id}
+                    id={rec.book_id}
+                    title={rec.title}
+                    cover={rec.cover}
+                  />
+                  <div className="absolute top-3 right-3 bg-purple-600/90 backdrop-blur-sm px-3 py-1 rounded-full">
+                    <span className="text-white text-sm font-semibold">
+                      {typeof rec.similarity === "number"
+                        ? `${(rec.similarity * 100).toFixed(1)}% match`
+                        : "—"}
+                    </span>
+                  </div>
+                </div>
               ))}
             </div>
           </div>

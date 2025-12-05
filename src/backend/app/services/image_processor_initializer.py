@@ -1,8 +1,114 @@
 # Getter untuk image_search_engine agar akses selalu konsisten
-from app.services.image_processor import ImageSearchEngine
+from app.services.image_processor import ImageSearchEngine, normalize_data
+from app.services.image_loader import preprocess_and_extract_features
+from app.services.svd_utils import compute_pca_from_images, compute_dataset_coefficients
+import os
+import json
+import numpy as np
+import time
 
 # Global instance (biar cuma 1x initialize)
 image_search_engine: ImageSearchEngine | None = None
+
+
+def _get_base_and_cache_dirs():
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    covers_dir = os.path.join(base_dir, "data", "covers")
+    cache_dir = os.path.join(base_dir, "app_cache")
+    os.makedirs(cache_dir, exist_ok=True)
+    return covers_dir, cache_dir
+
+
+def _build_image_index_if_needed():
+    covers_dir, cache_dir = _get_base_and_cache_dirs()
+
+    image_matrix_path = os.path.join(cache_dir, "image_matrix.npy")
+    mean_vector_path = os.path.join(cache_dir, "mean_vector.npy")
+    image_hashes_path = os.path.join(cache_dir, "image_hashes.npy")
+    meta_path = os.path.join(cache_dir, "image_meta.json")
+
+    if (
+        os.path.exists(image_matrix_path)
+        and os.path.exists(mean_vector_path)
+        and os.path.exists(image_hashes_path)
+        and os.path.exists(meta_path)
+    ):
+        return
+
+    if not os.path.isdir(covers_dir):
+        raise FileNotFoundError(f"Covers directory not found: {covers_dir}")
+
+    start_time = time.time()
+    image_vectors = []
+    hashes = []
+    meta = []
+
+    for name in sorted(os.listdir(covers_dir)):
+        path = os.path.join(covers_dir, name)
+        if not os.path.isfile(path):
+            continue
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in {".jpg", ".jpeg", ".png", ".bmp", ".webp"}:
+            continue
+
+        img_vector, feats = preprocess_and_extract_features(path, to_gray=True)
+        dh = int(feats["dhash"])
+
+        image_vectors.append(img_vector)
+        hashes.append(dh)
+        meta.append({"filename": name, "path": path, "id": os.path.splitext(name)[0]})
+
+    if not image_vectors:
+        raise RuntimeError("No images processed from covers directory")
+
+    D = len(image_vectors[0])
+    for vec in image_vectors:
+        if len(vec) != D:
+            raise RuntimeError("Inconsistent image vector dimensions")
+
+    image_vectors_list = [img.tolist() for img in image_vectors]
+    normalized_vectors, mean_vector = normalize_data(image_vectors_list)
+
+    X = np.column_stack(normalized_vectors).astype(np.float32)
+    mean_vector_arr = np.array(mean_vector, dtype=np.float32).reshape(-1, 1)
+    image_hashes = np.array(hashes, dtype=np.uint64)
+
+    np.save(image_matrix_path, X)
+    np.save(mean_vector_path, mean_vector_arr)
+    np.save(image_hashes_path, image_hashes)
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    elapsed = time.time() - start_time
+    print(f"Built image index: {len(image_vectors)} images ({elapsed:.1f}s)")
+
+
+def _compute_pca_if_needed(k: int = 100):
+    _, cache_dir = _get_base_and_cache_dirs()
+
+    uk_path = os.path.join(cache_dir, "Uk.npy")
+    coeff_path = os.path.join(cache_dir, "coefficient_matrix.npy")
+
+    if os.path.exists(uk_path) and os.path.exists(coeff_path):
+        return
+
+    image_matrix_path = os.path.join(cache_dir, "image_matrix.npy")
+    if not os.path.exists(image_matrix_path):
+        raise FileNotFoundError(
+            f"Image matrix not found: {image_matrix_path}. "
+            "Image index must be built before computing PCA."
+        )
+
+    start_time = time.time()
+    X = np.load(image_matrix_path)
+    Uk = compute_pca_from_images(X, k=k, max_iter=1000, tol=1e-8)
+    C = compute_dataset_coefficients(X, Uk)
+
+    np.save(uk_path, Uk.astype(np.float32))
+    np.save(coeff_path, C.astype(np.float32))
+
+    elapsed = time.time() - start_time
+    print(f"Computed PCA: k={k} ({elapsed:.1f}s)")
 
 
 def init_image_processor():
@@ -14,14 +120,13 @@ def init_image_processor():
     global image_search_engine
 
     if image_search_engine is not None:
-        return image_search_engine
+        return
 
-    print("\n====== Initializing IMAGE SEARCH ENGINE ======")
+    _build_image_index_if_needed()
+    _compute_pca_if_needed()
+
     image_search_engine = ImageSearchEngine()
     image_search_engine.load()
-    print("====== Image Search Engine Ready ======\n")
-
-    return image_search_engine
 
 
 def get_image_processor():

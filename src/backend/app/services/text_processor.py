@@ -1,8 +1,9 @@
 import numpy as np
-import json 
+import json
 import os
-import math 
-import re 
+import math
+import re
+import time
 from app.services.eigen_utils import lanczos_eigen
 from app.services.data_loader import DataLoader
 
@@ -19,6 +20,14 @@ STOPWORDS = set("""
 a an and are as at be by for from has he in is it its of on that the to was were will with
 """.split())
 
+# Compile regex patterns globally (2-5x faster than recompiling)
+REGEX_NON_ALPHA = re.compile(r"[^a-z\s]")
+REGEX_WHITESPACE = re.compile(r"\s+")
+REGEX_VOWEL = re.compile(r"[aeiou]")
+
+# Stemming cache (3-10x faster for repeated words)
+_STEM_CACHE = {}
+
 # Utility Functions
 def normalize_text(text: str):
     """
@@ -29,23 +38,29 @@ def normalize_text(text: str):
 
     """
     text = text.lower()
-    text = re.sub(r"[^a-z\s]", " ", text)
-    text= re.sub(r"\s+", " ", text).strip()
+    text = REGEX_NON_ALPHA.sub(" ", text)
+    text = REGEX_WHITESPACE.sub(" ", text).strip()
     return text
 
 def porter_stem(word):
     """
-    Algoritma Porter Stemming.
+    Algoritma Porter Stemming dengan cache untuk performa.
     """
-    if len(word) <= 2 :
-        return word 
-    
+    # Check cache first (3-10x faster for repeated words)
+    original_word = word
+    if original_word in _STEM_CACHE:
+        return _STEM_CACHE[original_word]
+
+    if len(word) <= 2:
+        _STEM_CACHE[original_word] = word
+        return word
+
     if word.endswith("sses"):
-        return word[:-2]
+        word = word[:-2]
     elif word.endswith("ies"):
-        return word[:-2]
+        word = word[:-2]
     elif word.endswith("ss"):
-        pass 
+        pass
     elif word.endswith("s"):
         word = word[:-1]
 
@@ -53,23 +68,26 @@ def porter_stem(word):
         word = word[:-1]
     elif word.endswith("ed"):
         base = word[:-2]
-        if re.search(r"[aeiou]", base):
+        if REGEX_VOWEL.search(base):
             word = base
     elif word.endswith("ing"):
-        base = word[:-3] 
-        if re.search(r"[aeiou]", base):
+        base = word[:-3]
+        if REGEX_VOWEL.search(base):
             word = base
 
-    # Simplifikasi lebih lanjut 
+    # Simplifikasi lebih lanjut
     for suffix in ["ational", "tional", "izer", "iveness", "fullness", "ousness", "ality", "ivity", "biliti"]:
         if word.endswith(suffix):
             word = word[: -len(suffix)] + "e"
             break
-    
+
     for suffix in ["icate", "ative", "alize", "iciti", "ical", "ful", "ness"]:
         if word.endswith(suffix):
             word = word[: -len(suffix)]
             break
+
+    # Cache result before returning
+    _STEM_CACHE[original_word] = word
     return word
 
 def tokenize(text: str):
@@ -165,7 +183,8 @@ def build_tfidf_matrix(tokenized_documents, word_to_index, idf):
 def compute_svd_from_tfidf(T, k = K_DIM):
     """
     Menghitung SVD dari matriks TF-IDF T menggunakan QR Iteration.
-    Mengembalikan U_k, S_k, V_k^T
+    Mengembalikan V_k, Sigma_k, docs_lsa
+    V_k adalah eigenvectors dari T.T @ T yang digunakan untuk proyeksi query
     """
     print("Computing covariance matrix...")
     C = T.T @ T  # covariance matrix (V x V)
@@ -176,15 +195,14 @@ def compute_svd_from_tfidf(T, k = K_DIM):
     # singular values
     sigma = np.sqrt(np.maximum(eigenvalues, 0))  # (k,)
 
-    # U_k: (V x k), Sigma_k: (k,)
-    U_k = eigenvectors  # (V x k)
+    # V_k adalah eigenvectors dari C (right singular vectors)
+    V_k = eigenvectors  # (V x k)
     Sigma_k = sigma
-    # V_k tidak perlu dihitung ulang, gunakan U_k sebagai basis LSA
 
     # LSA documents in reduced space
     print("Projecting documents to LSA space...")
-    docs_lsa = T @ U_k  # (N x k)
-    return U_k, Sigma_k, U_k, docs_lsa
+    docs_lsa = T @ V_k  # (N x k)
+    return V_k, Sigma_k, docs_lsa
 
 # Cosine Similarity
 def cosine_similarity(vec_a, vec_b):
@@ -216,7 +234,6 @@ class TextProcessor:
         self.word_to_index = None
         self.idf = None
 
-        self.U_k = None
         self.Sigma_k = None
         self.V_k = None
         self.docs_lsa = None
@@ -228,13 +245,14 @@ class TextProcessor:
     # -----------------------------------
 
     def init_text_processor(self):
+        total_start_time = time.time()
         print("Initializing Text Processor...")
 
         # Try loading cache
         if self.load_cache():
-            print("Loaded text processor from cache.")
+            cache_load_time = time.time() - total_start_time
+            print(f"Loaded text processor from cache. (Time: {cache_load_time:.2f}s)")
             # beri tahu Pylance bahwa variabel tidak None
-            assert self.U_k is not None
             assert self.Sigma_k is not None
             assert self.V_k is not None
             assert self.docs_lsa is not None
@@ -243,26 +261,57 @@ class TextProcessor:
             return
 
         print("Tokenizing documents (parallel)...")
+        tokenize_start = time.time()
         import concurrent.futures
         docs = [d for d in self.data_loader.documents if d.strip()]
         with concurrent.futures.ThreadPoolExecutor() as executor:
             self.tokenized_docs = list(executor.map(tokenize, docs))
+        tokenize_elapsed = time.time() - tokenize_start
+        print(f"  [TIME] Tokenization time: {tokenize_elapsed:.2f}s")
 
         print("Building vocabulary...")
+        vocab_start = time.time()
         # Batasi vocabulary agar matriks tidak terlalu besar
         self.vocab, self.word_to_index = build_vocabulary(self.tokenized_docs, min_df=5, max_features=10000)
+        vocab_elapsed = time.time() - vocab_start
+        print(f"  [TIME] Vocabulary building time: {vocab_elapsed:.2f}s")
 
         print("Computing IDF...")
+        idf_start = time.time()
         self.idf = compute_idf(self.tokenized_docs, self.word_to_index)
+        idf_elapsed = time.time() - idf_start
+        print(f"  [TIME] IDF computation time: {idf_elapsed:.2f}s")
 
         print("Building TF-IDF matrix...")
+        tfidf_start = time.time()
         T = build_tfidf_matrix(self.tokenized_docs, self.word_to_index, self.idf)
+        tfidf_elapsed = time.time() - tfidf_start
+        print(f"  [TIME] TF-IDF matrix building time: {tfidf_elapsed:.2f}s")
 
         print("Running SVD via QR...")
-        self.U_k, self.Sigma_k, self.V_k, self.docs_lsa = compute_svd_from_tfidf(T, self.k)
+        svd_start = time.time()
+        self.V_k, self.Sigma_k, self.docs_lsa = compute_svd_from_tfidf(T, self.k)
+        svd_elapsed = time.time() - svd_start
+        print(f"  [TIME] SVD computation time: {svd_elapsed:.2f}s ({svd_elapsed/60:.2f} min)")
 
         print("Saving cache...")
+        cache_start = time.time()
         self.save_cache()
+        cache_elapsed = time.time() - cache_start
+        print(f"  [TIME] Cache saving time: {cache_elapsed:.2f}s")
+
+        total_elapsed = time.time() - total_start_time
+        print("\n" + "=" * 70)
+        print("TEXT PREPROCESSING TIMING SUMMARY:")
+        print("=" * 70)
+        print(f"  [TIME] Tokenization: {tokenize_elapsed:.2f}s")
+        print(f"  [TIME] Vocabulary Building: {vocab_elapsed:.2f}s")
+        print(f"  [TIME] IDF Computation: {idf_elapsed:.2f}s")
+        print(f"  [TIME] TF-IDF Matrix Building: {tfidf_elapsed:.2f}s")
+        print(f"  [TIME] SVD Computation: {svd_elapsed:.2f}s ({svd_elapsed/60:.2f} min)")
+        print(f"  [TIME] Cache Saving: {cache_elapsed:.2f}s")
+        print(f"  [TIME] TOTAL PREPROCESSING TIME: {total_elapsed:.2f}s ({total_elapsed/60:.2f} min)")
+        print("=" * 70 + "\n")
 
         print("Text Processor initialized.")
     
@@ -277,8 +326,6 @@ class TextProcessor:
             np.save(os.path.join(CACHE_DIR, "vocab.npy"), np.array(self.vocab, dtype=object))
         if self.idf is not None:
             np.save(os.path.join(CACHE_DIR, "idf.npy"), self.idf)
-        if self.U_k is not None:
-            np.save(os.path.join(CACHE_DIR, "U_k.npy"), self.U_k)
         if self.Sigma_k is not None:
             np.save(os.path.join(CACHE_DIR, "Sigma_k.npy"), self.Sigma_k)
         if self.V_k is not None:
@@ -297,7 +344,6 @@ class TextProcessor:
             self.word_to_index = {w: i for i, w in enumerate(self.vocab)}
 
             self.idf = np.load(os.path.join(CACHE_DIR, "idf.npy"))
-            self.U_k = np.load(os.path.join(CACHE_DIR, "U_k.npy"))
             self.Sigma_k = np.load(os.path.join(CACHE_DIR, "Sigma_k.npy"))
             self.V_k = np.load(os.path.join(CACHE_DIR, "V_k.npy"))
             self.docs_lsa = np.load(os.path.join(CACHE_DIR, "docs_lsa.npy"))
@@ -305,7 +351,6 @@ class TextProcessor:
             # Pylance fix: pastikan bukan None
             assert self.vocab is not None
             assert self.idf is not None
-            assert self.U_k is not None
             assert self.Sigma_k is not None
             assert self.V_k is not None
             assert self.docs_lsa is not None

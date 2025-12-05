@@ -1,4 +1,5 @@
 import os
+import time
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from app.services.image_processor_initializer import get_image_processor
 from app.services.data_loader import get_data_loader
@@ -66,9 +67,12 @@ def search_image(file: UploadFile = File(...), top_k: int = Query(10, ge=1, le=1
             detail=f"Failed to read file: {str(e)}"
         )
     
-    # Jalankan pencarian
+    # Jalankan pencarian dan ukur waktu eksekusi
     try:
+        start_time = time.perf_counter()
         results = image_processor.search(img_bytes, top_k=top_k)
+        duration = time.perf_counter() - start_time
+        print(f"[SEARCH_IMAGE] image_processor.search took {duration * 1000:.2f} ms")
     except Exception as e:
         raise HTTPException(
             status_code=500,
@@ -99,4 +103,5 @@ def search_image(file: UploadFile = File(...), top_k: int = Query(10, ge=1, le=1
         "filename": file.filename,
         "count": len(enriched_results),
         "results": enriched_results,
+        "elapsed_ms": duration * 1000,
     }

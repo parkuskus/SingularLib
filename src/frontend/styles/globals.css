@@ -48,7 +48,7 @@
 }
 
 :root {
-  --background: oklch(0.145 0 0);
+  --background: #0B091B;
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.2002 0.047 287.09);
   --card-foreground: oklch(0.985 0 0);
@@ -58,8 +58,8 @@
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
+  --muted: oklch(0 0 0) /* 0.0181 0.01336 290.89 */
+  --muted-foreground: oklch(0 0 0); /* 0.3620 0.0200 286.40 */
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.396 0.141 25.723);
@@ -96,8 +96,6 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -189,6 +187,147 @@
 }
 
 @layer components {
+  .bg-gradient-hero {
+    background-image: linear-gradient(90deg, #6f54f0 0%, #b07bff 50%, #9a6bf5 100%);
+  }
+
+  .bg-gradient-hero-animated {
+    background: linear-gradient(90deg, #6f54f0, #b07bff, #9a6bf5, #6f54f0);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-wave 3s ease-in-out infinite;
+  }
+
+  @keyframes gradient-wave {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  .bg-gradient-gen {
+    background-image: linear-gradient(45deg, #6f54f0 10%, #b07bff 90%, #9a6bf5 100%);
+  }
+
+  .bg-gradient-gen-animated {
+    background: linear-gradient(45deg, #6f54f0, #b07bff, #9a6bf5, #6f54f0);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-wave-diagonal 4s ease-in-out infinite;
+  }
+
+  @keyframes gradient-wave-diagonal {
+    0% {
+      background-position: 0% 0%;
+    }
+    50% {
+      background-position: 100% 100%;
+    }
+    100% {
+      background-position: 0% 0%;
+    }
+  }
+
+  .glow-btn {
+    --glow-color-start: #6f54f0;
+    --glow-color-mid: #9a6bf5;
+    --glow-color-end: #b07bff;
+    --glow-blur: 18px;
+    --glow-opacity: 0.2;
+    --glow-opacity-hover: 0.3;
+    
+    position: relative;
+    transition: transform .18s ease, box-shadow .18s ease;
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 30px rgba(111,84,240,0.20);
+    overflow: visible;
+    z-index: 0;
+  }
+
+  .glow-btn::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--glow-color-start) 0%, var(--glow-color-mid) 50%, var(--glow-color-end) 100%);
+    filter: blur(var(--glow-blur));
+    opacity: var(--glow-opacity);
+    z-index: -1;
+    transition: opacity .18s ease, transform .18s ease;
+    transform: translateY(4px);
+    pointer-events: none;
+  }
+
+  .glow-btn:hover::before {
+    opacity: var(--glow-opacity-hover);
+    transform: translateY(0);
+  }
+
+  .glow-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 8px 24px rgba(111,84,240,0.18);
+  }
+  /* Variants */
+  .glow-btn-green {
+    --glow-color-start: #10b981;
+    --glow-color-mid: #34d399;
+    --glow-color-end: #6ee7b7;
+  }
+
+  .glow-btn-blue {
+    --glow-color-start: #3b82f6;
+    --glow-color-mid: #60a5fa;
+    --glow-color-end: #93c5fd;
+  }
+
+  .glow-btn-black {
+    --glow-color-start: #1f2937;
+    --glow-color-mid: #4b5563;
+    --glow-color-end: #6b7280;
+  }
+
+  .glow-btn-soft {
+    --glow-blur: 14px;
+    --glow-opacity: 0.1;
+    --glow-opacity-hover: 0.2;
+  }
+
+  .glow-btn.animate-glow-wave::before {
+    animation: glow-wave 3s ease-in-out infinite;
+    animation-direction: alternate;
+    background-size: 50% 50%; 
+  }
+
+  @keyframes glow-wave {
+    0% {
+      transform: translateY(4px) translateX(-7%);
+      filter: blur(calc(var(--glow-blur) + 2px));
+      background-position: 0% 50%;
+      opacity: calc(var(--glow-opacity) * 0.9);
+    }
+    50% {
+      transform: translateY(0) translateX(7%);
+      filter: blur(var(--glow-blur));
+      background-position: 100% 50%;
+      opacity: var(--glow-opacity);
+    }
+    100% {
+      transform: translateY(4px) translateX(-7%);
+      filter: blur(calc(var(--glow-blur) + 2px));
+      background-position: 0% 50%;
+      opacity: calc(var(--glow-opacity) * 0.9);
+    }
+  }
+
   /* reusable scrollbar util tanpa @apply/plugin */
   .scrollbar-fade {
     /* Firefox */

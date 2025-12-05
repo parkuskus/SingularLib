@@ -1,9 +1,3 @@
-# Getter untuk text_processor agar akses selalu konsisten
-def get_text_processor():
-    global text_processor
-    if text_processor is None:
-        raise RuntimeError("Text processor not initialized!")
-    return text_processor
 from app.services.data_loader import init_data_loader, get_data_loader
 from app.services.text_processor import TextProcessor
 
@@ -21,14 +15,16 @@ def init_text_processor(k_dim: int = 150):
     """
     global text_processor
 
-    print("\n====== Initializing DATA LOADER ======")
-    init_data_loader()   # load mapper + documents
     data_loader = get_data_loader()
-
-    print("\n====== Initializing TEXT PROCESSOR ======")
     text_processor = TextProcessor(data_loader, k=k_dim)
     text_processor.init_text_processor()
 
-    print("====== Text Processor Ready ======\n")
 
+def get_text_processor():
+    """
+    Getter untuk text_processor agar akses selalu konsisten
+    """
+    global text_processor
+    if text_processor is None:
+        raise RuntimeError("Text processor not initialized!")
     return text_processor

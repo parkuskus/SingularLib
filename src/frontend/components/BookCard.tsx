@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import BookPopup from "@/components/BookPopup";
 import Link from "next/link";
 
 export interface BookCardProps {
@@ -9,7 +8,7 @@ export interface BookCardProps {
   title: string;
   author?: string;
   year?: number | string;
-  cover?: string; // url
+  cover?: string; 
 }
 
 export const BookCard: React.FC<BookCardProps> = ({
@@ -29,21 +28,19 @@ export const BookCard: React.FC<BookCardProps> = ({
           }}
         />
 
-        <div className="p-5 bg-[#270f5c] flex-1 flex flex-col justify-between">
+        <div className="p-5 bg-[#24203C] flex-1 flex flex-col justify-between">
           <div>
             <h3 className="text-lg md:text-xl font-bold text-white mb-1 line-clamp-2">
               {title}
             </h3>
-            {/* <p className="text-sm text-gray-300 mb-2">{author}</p> */}
-            {/* <p className="text-xs text-gray-400 mb-4">{year}</p> */}
           </div>
 
           <div className="pt-2">
-            <Link href={`/book-preview/${id}`}>
+            <Link href={`/books/${id}`}>
               <Button
                 size="lg"
                 variant="default"
-                className="w-full justify-center"
+                className="w-full justify-center glow-btn glow-btn-soft"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
