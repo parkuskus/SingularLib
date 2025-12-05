@@ -28,9 +28,6 @@ venv/
 # Uvicorn logs
 *.log
 
-# Cache LSA, U_k, V_k, Sigma, vocab, dll.
-app_cache/
-*.npy
 
 # ============================
 # Node / React
@@ -62,12 +59,6 @@ desktop.ini
 *.swp
 *.swo
 
-# ============================
-# Data besar (jangan dimasukkan)
-# ============================
-src/backend/data/
-*.csv
-*.json
 
 # ============================
 # Environment files
