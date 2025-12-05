@@ -14,7 +14,8 @@ from app.services.image_processor_initializer import init_image_processor
 
 app = FastAPI(
     title="Digital Library Backend",
-    version="1.0"
+    version="1.0",
+    redirect_slashes=False  # Disable automatic redirect for trailing slashes
 )
 
 ## Tidak perlu instance lokal, gunakan text_processor_initializer

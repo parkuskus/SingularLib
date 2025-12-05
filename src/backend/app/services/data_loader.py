@@ -79,6 +79,8 @@ class DataLoader:
     # ------------------------------------------------------------
     def get_all_books(self):
         """Kembalikan list metadata buku untuk /books."""
+        # Get base URL from environment variable
+        base_url = os.getenv("BASE_URL", "http://localhost:8000")
         result = []
         for bid, info in self.books.items():
             # Extract just the filename from the cover path
@@ -86,7 +88,7 @@ class DataLoader:
             result.append({
                 "id": bid,
                 "title": info["title"],
-                "cover": f"http://localhost:8000/covers/{cover_filename}"
+                "cover": f"{base_url}/covers/{cover_filename}"
             })
         return result
 

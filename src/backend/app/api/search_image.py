@@ -86,10 +86,11 @@ def search_image(file: UploadFile = File(...), top_k: int = Query(10, ge=1, le=1
         info = data_loader.get_book(book_id)
         
         # Build proper cover URL
+        base_url = os.getenv("BASE_URL", "http://localhost:8000")
         cover_url = None
         if info and info.get("cover"):
             cover_filename = os.path.basename(info["cover"])
-            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+            cover_url = f"{base_url}/covers/{cover_filename}"
         
         enriched_results.append({
             "book_id": book_id,

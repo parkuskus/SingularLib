@@ -38,8 +38,9 @@ def get_book_detail(book_id: str):
         content = ""
 
     # Build proper cover URL
+    base_url = os.getenv("BASE_URL", "http://localhost:8000")
     cover_filename = os.path.basename(book["cover"])
-    cover_url = f"http://localhost:8000/covers/{cover_filename}"
+    cover_url = f"{base_url}/covers/{cover_filename}"
 
     return {
         "id": book_id,
@@ -127,6 +128,7 @@ def get_recommendations(book_id: str, top_k: int = 5):
     top_idx = np.argsort(sims)[::-1][:max(1, int(top_k))]
 
     results = []
+    base_url = os.getenv("BASE_URL", "http://localhost:8000")
     for i in top_idx:
         bid = data_loader.book_ids[i]
         info = data_loader.get_book(bid)
@@ -134,7 +136,7 @@ def get_recommendations(book_id: str, top_k: int = 5):
         cover_url = None
         if info and info.get("cover"):
             cover_filename = os.path.basename(info["cover"])
-            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+            cover_url = f"{base_url}/covers/{cover_filename}"
         results.append({
             "book_id": bid,
             "similarity": float(sims[i]),
