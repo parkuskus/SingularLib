@@ -1,7 +1,7 @@
 [![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/WQhgEYKW)
 # SingularLib (SingularLib)
 <p align="center">
-  <img src="src/frontend/public/logo.png" alt="SingularLib Logo" width="220" />
+  <img src="src/frontend/public/logo.png" alt="SingularLib Logo" width="400" />
 </p>
 
 ## Description
@@ -53,11 +53,11 @@ Note: If you encounter a 500 error on image search due to vector-dimension misma
 ## Contributors
 | Name | Student ID |
 |---|---|
-| Stevanus Agustaf Wongso | (13524020) |
-| Vincent Rionarlie | (13524031) |
-| Muhammad Aufar Rizqi Kusuma | (13524061) |
+| Stevanus Agustaf Wongso | 13524020 |
+| Vincent Rionarlie | 13524031 |
+| Muhammad Aufar Rizqi Kusuma | 13524061 |
 
-## Directory structure (highlights)
+## Directory structure
 - `data/` — large datasets used by the app (images, metadata)
 - `src/backend/` — FastAPI app, image/text processing services, PCA/SVD utilities, `app_cache`
 - `src/frontend/` — Next.js / React UI (components like `SearchGrid.tsx`, `BookCard`)
