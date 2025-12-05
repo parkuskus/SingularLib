@@ -7,6 +7,7 @@ import { Sparkles, X } from "lucide-react";
 import { BookCard } from "@/components/BookCard";
 import Navbar from "@/components/Navbar";
 import Link from "next/link";
+import { API_ENDPOINTS } from "@/utils/api";
 
 interface Book {
   id: string;
@@ -39,7 +40,7 @@ const BookPreviewPage = () => {
 
     async function fetchData() {
       try {
-        const bookRes = await fetch(`http://localhost:8000/books/${bookId}`);
+        const bookRes = await fetch(API_ENDPOINTS.book(bookId));
         if (!bookRes.ok) {
           const txt = await bookRes.text().catch(() => "");
           throw new Error(
@@ -55,7 +56,7 @@ const BookPreviewPage = () => {
         setBook(bookData);
 
         const recRes = await fetch(
-          `http://localhost:8000/books/${bookId}/recommendations?top_k=4`
+          API_ENDPOINTS.bookRecommendations(bookId, 4)
         );
         if (recRes.ok) {
           const recData = await recRes.json();

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import BookCard from "@/components/BookCard";
+import { API_ENDPOINTS } from "@/utils/api";
 
 interface Book {
   id: string;
@@ -43,14 +44,12 @@ export default function SearchGrid({
       try {
         const url =
           query && query.trim()
-            ? `http://localhost:8000/search/title?title=${encodeURIComponent(
-                query.trim()
-              )}`
+            ? API_ENDPOINTS.searchTitle(query.trim())
             : file && searchType === "image"
-            ? "http://localhost:8000/search/image?top_k=12"
+            ? API_ENDPOINTS.searchImage(12)
             : file && searchType === "lsa"
-            ? "http://localhost:8000/search/lsa"
-            : "http://localhost:8000/books";
+            ? API_ENDPOINTS.searchLsa
+            : API_ENDPOINTS.books;
 
         console.log("Fetching URL:", url);
 

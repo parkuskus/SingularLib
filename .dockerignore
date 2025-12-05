@@ -1,0 +1,45 @@
+# Git
+.git/
+.gitignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Test
+test/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+
+# Node modules (handled by frontend Dockerfile)
+node_modules/
+
+# Python cache (handled by backend Dockerfile)
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Next.js build (handled by frontend Dockerfile)
+.next/
+out/
+
+# Environment files (optional - uncomment if needed)
+# .env
+# .env.local
+# .env.*.local
