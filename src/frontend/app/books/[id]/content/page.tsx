@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { API_ENDPOINTS } from "@/utils/api";
 
 interface Book {
   id: string;
@@ -31,7 +32,7 @@ export default function BookContent() {
       setError(null);
 
       try {
-        const bookRes = await fetch(`http://localhost:8000/books/${id}`, {
+        const bookRes = await fetch(API_ENDPOINTS.book(id as string), {
           signal: controller.signal,
         });
 
@@ -41,7 +42,7 @@ export default function BookContent() {
         setBook(bookData);
 
         const contentRes = await fetch(
-          `http://localhost:8000/books/${id}/content`,
+          API_ENDPOINTS.bookContent(id as string),
           {
             signal: controller.signal,
           }

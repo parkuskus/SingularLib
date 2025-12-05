@@ -1,0 +1,83 @@
+# ============================================
+# Docker Compose Configuration
+# Digital Library - LSA & Image Search
+# ============================================
+#
+# Usage:
+#   Development:  docker-compose up --build
+#   Production:   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   Stop:         docker-compose down
+#   Logs:         docker-compose logs -f
+#
+# ============================================
+
+services:
+  # ==========================================
+  # Backend Service (FastAPI)
+  # ==========================================
+  backend:
+    build:
+      context: .
+      dockerfile: ./src/backend/Dockerfile
+    container_name: digilib-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount data directory for book covers and text files
+      - ./src/backend/data:/app/data:ro
+      # Mount cache directory for LSA matrices (persistent)
+      - ./src/backend/app_cache:/app/app_cache
+    environment:
+      - PYTHONUNBUFFERED=1
+      - CORS_ORIGINS=http://localhost:3000,http://frontend:3000
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/')",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - digilib-network
+
+  # ==========================================
+  # Frontend Service (Next.js)
+  # ==========================================
+  frontend:
+    build:
+      context: ./src/frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:8000
+    container_name: digilib-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - digilib-network
+
+# ==========================================
+# Networks
+# ==========================================
+networks:
+  digilib-network:
+    driver: bridge
+
+# ==========================================
+# Volumes (optional, for data persistence)
+# ==========================================
+volumes:
+  backend-cache:
+    driver: local

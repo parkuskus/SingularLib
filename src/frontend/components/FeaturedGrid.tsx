@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import BookCard from "@/components/BookCard";
+import { API_ENDPOINTS } from "@/utils/api";
 
 interface Book {
   id: string;
@@ -15,7 +16,7 @@ export default function FeaturedGrid() {
   useEffect(() => {
     async function fetchBooks() {
       try {
-        const res = await fetch("http://localhost:8000/books/");
+        const res = await fetch(API_ENDPOINTS.books);
         if (!res.ok) throw new Error("Failed to fetch");
         const data = await res.json();
         setBooks((data.books || []).slice(0, 6));

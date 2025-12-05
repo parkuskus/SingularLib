@@ -68,7 +68,6 @@ desktop.ini
 src/backend/data/
 *.csv
 *.json
-*.txt
 
 # ============================
 # Environment files
