@@ -17,8 +17,8 @@ services:
   # ==========================================
   backend:
     build:
-      context: .
-      dockerfile: ./src/backend/Dockerfile
+      context: ./src/backend
+      dockerfile: Dockerfile.backend
     container_name: digilib-backend
     ports:
       - "8000:8000"
@@ -52,7 +52,7 @@ services:
   frontend:
     build:
       context: ./src/frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.frontend
       args:
         - NEXT_PUBLIC_API_URL=http://localhost:8000
     container_name: digilib-frontend
