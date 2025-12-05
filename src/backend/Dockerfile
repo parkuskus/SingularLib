@@ -28,6 +28,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy application code (from src/backend)
 COPY src/backend/app/ ./app/
 
+# Copy data directory INTO the image
+COPY ./src/backend/data ./data
+
 # Create cache directory (data will be mounted via volume)
 RUN mkdir -p app_cache data
 
