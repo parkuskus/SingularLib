@@ -34,6 +34,7 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
     results = text_processor.search(query, top_k=top_k)
 
     # Format hasil + gabungkan metadata buku
+    base_url = os.getenv("BASE_URL", "http://localhost:8000")
     enriched_results = []
     for item in results:
         book_id = item["book_id"]
@@ -43,7 +44,7 @@ def search_text(query: str = Query(..., min_length=1), top_k: int = 10):
         cover_url = None
         if info and info.get("cover"):
             cover_filename = os.path.basename(info["cover"])
-            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+            cover_url = f"{base_url}/covers/{cover_filename}"
 
         enriched_results.append(
             {
@@ -86,10 +87,11 @@ def search_title(
             # guard against missing metadata
             title_val = info.get("title") if info is not None else ""
             # Build proper cover URL
+            base_url = os.getenv("BASE_URL", "http://localhost:8000")
             cover_url = None
             if info and info.get("cover"):
                 cover_filename = os.path.basename(info["cover"])
-                cover_url = f"http://localhost:8000/covers/{cover_filename}"
+                cover_url = f"{base_url}/covers/{cover_filename}"
             # reuse same shape as get_all_books() entries
             b = {"id": bid, "title": title_val, "cover": cover_url}
             matched.append((pos, len(title_lower), b))
@@ -162,6 +164,7 @@ async def search_lsa_file(
     results = text_processor.search(text_content, top_k=top_k)
     
     # Format hasil + gabungkan metadata buku
+    base_url = os.getenv("BASE_URL", "http://localhost:8000")
     enriched_results = []
     for item in results:
         book_id = item["book_id"]
@@ -171,7 +174,7 @@ async def search_lsa_file(
         cover_url = None
         if info and info.get("cover"):
             cover_filename = os.path.basename(info["cover"])
-            cover_url = f"http://localhost:8000/covers/{cover_filename}"
+            cover_url = f"{base_url}/covers/{cover_filename}"
         
         enriched_results.append({
             "book_id": book_id,
